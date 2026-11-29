@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../domain/models/network_adapter_info.dart';
 import '../../../theme/app_theme.dart';
 import '../view_models/syslog_view_model.dart';
@@ -21,9 +22,32 @@ class SyslogControlBar extends StatefulWidget {
 }
 
 class _SyslogControlBarState extends State<SyslogControlBar> {
+  static final Uri _userManualUri = Uri.parse(
+    'https://github.com/Tom-McGuire/Syslog-Scout/blob/main/USER_MANUAL.pdf',
+  );
+
   final TextEditingController _portController = TextEditingController(text: '514');
   bool _enableUdp = true;
   bool _enableTcp = true;
+
+  Future<void> _openUserManual(BuildContext context) async {
+    bool launched = false;
+    try {
+      launched = await launchUrl(
+        _userManualUri,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      launched = false;
+    }
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open $_userManualUri in browser.'),
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -87,7 +111,7 @@ class _SyslogControlBarState extends State<SyslogControlBar> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'SYSLOG SERVER',
+                                  'SYSLOG SCOUT',
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
@@ -128,7 +152,11 @@ class _SyslogControlBarState extends State<SyslogControlBar> {
                                           : vm.adapters.first,
                                       isDense: true,
                                       icon: const Icon(Icons.arrow_drop_down, size: 18),
-                                      style: TextStyle(fontSize: 12, color: AppTheme.textPrimary),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.textPrimary,
+                                        fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                                      ),
                                       dropdownColor: AppTheme.surfaceHigh,
                                       onChanged: isListening
                                           ? null
@@ -520,6 +548,21 @@ class _SyslogControlBarState extends State<SyslogControlBar> {
                                   ],
                                 ),
                               ),
+                            ),
+                            const SizedBox(width: 6),
+                            IconButton(
+                              tooltip: 'User Manual (PDF)',
+                              icon: Icon(
+                                Icons.help_outline,
+                                size: 18,
+                                color: AppTheme.textSecondary,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 30,
+                                minHeight: 30,
+                              ),
+                              onPressed: () => _openUserManual(context),
                             ),
                           ],
                         ),

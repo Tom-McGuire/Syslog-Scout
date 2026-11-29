@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:network_suite_shared/network_suite_shared.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'package:syslog_server/data/repositories/syslog_repository.dart';
-import 'package:syslog_server/data/services/database/syslog_database_service.dart';
-import 'package:syslog_server/data/services/device/mac_address_helper.dart';
-import 'package:syslog_server/domain/models/network_adapter_info.dart';
-import 'package:syslog_server/domain/models/syslog_facility.dart';
-import 'package:syslog_server/domain/models/syslog_record.dart';
-import 'package:syslog_server/domain/models/syslog_severity.dart';
-import 'package:syslog_server/ui/features/server/view_models/syslog_view_model.dart';
+import 'package:syslog_scout/data/repositories/syslog_repository.dart';
+import 'package:syslog_scout/data/services/database/syslog_database_service.dart';
+import 'package:syslog_scout/data/services/device/mac_address_helper.dart';
+import 'package:syslog_scout/domain/models/network_adapter_info.dart';
+import 'package:syslog_scout/domain/models/syslog_facility.dart';
+import 'package:syslog_scout/domain/models/syslog_record.dart';
+import 'package:syslog_scout/domain/models/syslog_severity.dart';
+import 'package:syslog_scout/ui/features/server/view_models/syslog_view_model.dart';
 
 void main() {
   group('SyslogViewModel Unit Tests', () {
@@ -303,7 +303,7 @@ void main() {
         SharedDevice(
           macAddress: '00:11:22:33:44:01',
           name: 'Core Router',
-          sourceApp: 'Syslog Server',
+          sourceApp: 'Syslog Scout',
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         ),
@@ -314,7 +314,7 @@ void main() {
         SharedDevice(
           macAddress: '00:11:22:33:44:02',
           name: 'Device 00:11:22:33:44:02',
-          sourceApp: 'Syslog Server',
+          sourceApp: 'Syslog Scout',
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         ),

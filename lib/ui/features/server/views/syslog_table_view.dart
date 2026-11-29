@@ -174,7 +174,7 @@ class _SyslogTableViewState extends State<SyslogTableView> {
                 ? 'No Logs Match Active Filter'
                 : (isListening
                     ? 'Listening for Syslog Messages...'
-                    : 'Syslog Server is Stopped'),
+                    : 'Syslog Scout is Stopped'),
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
           ),
           const SizedBox(height: 8),
@@ -555,6 +555,51 @@ class _SyslogTableViewState extends State<SyslogTableView> {
             ),
           ],
           const Spacer(),
+          if (vm.isSharedLogDbActive || !vm.isSharedLogDbEnabled) ...[
+            Tooltip(
+              message: vm.isSharedLogDbActive
+                  ? 'Mirroring live syslog events to shared_logs.db for companion apps (click to pause)'
+                  : 'Shared Log DB mirroring is paused (click to resume)',
+              child: InkWell(
+                onTap: () => vm.toggleSharedLogDb(),
+                borderRadius: BorderRadius.circular(4),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: (vm.isSharedLogDbActive ? AppTheme.success : AppTheme.textMuted)
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: (vm.isSharedLogDbActive ? AppTheme.success : AppTheme.textMuted)
+                          .withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        vm.isSharedLogDbActive ? Icons.storage_rounded : Icons.sync_disabled,
+                        size: 12,
+                        color: vm.isSharedLogDbActive ? AppTheme.success : AppTheme.textSecondary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        vm.isSharedLogDbActive
+                            ? 'Shared Log DB: Active'
+                            : 'Shared Log DB: Paused',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: vm.isSharedLogDbActive ? AppTheme.success : AppTheme.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           // Auto-scroll indicator
           InkWell(
             onTap: () => vm.toggleAutoScroll(),

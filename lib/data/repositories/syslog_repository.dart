@@ -4,6 +4,7 @@ import '../../domain/models/server_status.dart';
 import '../../domain/models/syslog_filter.dart';
 import '../../domain/models/syslog_record.dart';
 import '../../domain/models/syslog_severity.dart';
+import '../services/database/shared_log_writer_service.dart';
 import '../services/database/syslog_database_service.dart';
 import '../services/device/mac_address_helper.dart';
 import '../services/generator/demo_syslog_generator.dart';
@@ -15,9 +16,11 @@ class SyslogRepository {
   SyslogRepository({
     SyslogDatabaseService? databaseService,
     Future<List<NetworkAdapterInfo>> Function()? adapterProvider,
+    SharedLogWriterService? sharedLogWriter,
   })  : _db = databaseService ?? SyslogDatabaseService(),
         _adapterProvider =
-            adapterProvider ?? NetworkAdapterService.getAvailableAdapters {
+            adapterProvider ?? NetworkAdapterService.getAvailableAdapters,
+        _sharedLogWriter = sharedLogWriter ?? SharedLogWriterService() {
     _listener = SyslogListenerService(
       onBatchReceived: _handleBatchReceived,
       onStatusChanged: _handleStatusChanged,
@@ -26,8 +29,18 @@ class SyslogRepository {
 
   final SyslogDatabaseService _db;
   final Future<List<NetworkAdapterInfo>> Function() _adapterProvider;
+  final SharedLogWriterService _sharedLogWriter;
   late final SyslogListenerService _listener;
   String? _loadedFileName;
+
+  bool get isSharedLogDbEnabled => _sharedLogWriter.isEnabled;
+  bool get isSharedLogDbActive => _sharedLogWriter.isActive;
+
+  void setSharedLogDbEnabled(bool enabled) {
+    _sharedLogWriter.setEnabled(enabled);
+  }
+
+  Future<void> flushSharedLogWriter() => _sharedLogWriter.flush();
 
   final StreamController<List<SyslogRecord>> _batchStreamController =
       StreamController<List<SyslogRecord>>.broadcast();
@@ -48,6 +61,8 @@ class SyslogRepository {
     if (rawBatch.isEmpty || _batchStreamController.isClosed) return;
     try {
       final inserted = _db.insertBatch(rawBatch);
+      // Mirror only live network-received logs to shared_logs.db (never demo/simulated traffic).
+      _sharedLogWriter.enqueue(inserted);
       if (!_batchStreamController.isClosed) {
         _batchStreamController.add(inserted);
       }
@@ -185,6 +200,7 @@ class SyslogRepository {
 
   void dispose() {
     _listener.stop();
+    unawaited(_sharedLogWriter.dispose());
     _batchStreamController.close();
     _statusStreamController.close();
     _db.close();

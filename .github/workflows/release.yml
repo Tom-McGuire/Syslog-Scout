@@ -67,14 +67,14 @@ jobs:
         shell: pwsh
         run: |
           flutter build windows --release
-          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "${{ github.event.repository.name }}_windows_x64.zip"
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "Syslog-Scout_windows_x64.zip"
 
       # Step 5b: Build & Package Linux (x64 Tarball)
       - name: Build Linux
         if: matrix.target == 'linux'
         run: |
           flutter build linux --release
-          tar -czvf "${{ github.event.repository.name }}_linux_x64.tar.gz" -C build/linux/x64/release/bundle .
+          tar -czvf "Syslog-Scout_linux_x64.tar.gz" -C build/linux/x64/release/bundle .
 
       # Step 5c: Build & Package macOS (Universal Zip)
       - name: Build macOS
@@ -82,7 +82,7 @@ jobs:
         run: |
           flutter build macos --release
           cd build/macos/Build/Products/Release
-          zip -r "$GITHUB_WORKSPACE/${{ github.event.repository.name }}_macos.zip" *.app
+          zip -r "$GITHUB_WORKSPACE/Syslog-Scout_macos.zip" *.app
 
       # Step 6: Stash the archive as a temporary workflow artifact
       - name: Stash build asset

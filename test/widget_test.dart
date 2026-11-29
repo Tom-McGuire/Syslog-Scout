@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:syslog_server/main.dart';
+import 'package:syslog_scout/main.dart';
 
 void main() {
   testWidgets('SyslogServerApp renders initial screen', (WidgetTester tester) async {
@@ -11,8 +11,9 @@ void main() {
     await tester.pumpWidget(const SyslogServerApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('SYSLOG SERVER'), findsOneWidget);
+    expect(find.text('SYSLOG SCOUT'), findsOneWidget);
     expect(find.text('Start Server'), findsOneWidget);
     expect(find.text('Load Demo'), findsOneWidget);
+    expect(find.byTooltip('User Manual (PDF)'), findsOneWidget);
   });
 }

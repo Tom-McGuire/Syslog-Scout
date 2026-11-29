@@ -3,13 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:network_suite_shared/network_suite_shared.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'package:syslog_server/data/repositories/syslog_repository.dart';
-import 'package:syslog_server/data/services/database/syslog_database_service.dart';
-import 'package:syslog_server/domain/models/network_adapter_info.dart';
-import 'package:syslog_server/main.dart';
-import 'package:syslog_server/ui/features/server/view_models/syslog_view_model.dart';
-import 'package:syslog_server/ui/theme/app_theme.dart';
-import 'package:syslog_server/ui/widgets/guided_tour_overlay.dart';
+import 'package:syslog_scout/data/repositories/syslog_repository.dart';
+import 'package:syslog_scout/data/services/database/syslog_database_service.dart';
+import 'package:syslog_scout/domain/models/network_adapter_info.dart';
+import 'package:syslog_scout/main.dart';
+import 'package:syslog_scout/ui/features/server/view_models/syslog_view_model.dart';
+import 'package:syslog_scout/ui/theme/app_theme.dart';
+import 'package:syslog_scout/ui/widgets/guided_tour_overlay.dart';
 
 void main() {
   late SyslogDatabaseService dbService;

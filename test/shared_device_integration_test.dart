@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:network_suite_shared/network_suite_shared.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'package:syslog_server/data/services/database/syslog_database_service.dart';
-import 'package:syslog_server/data/services/device/mac_address_helper.dart';
-import 'package:syslog_server/data/services/generator/demo_syslog_generator.dart';
-import 'package:syslog_server/data/services/parser/syslog_parser.dart';
-import 'package:syslog_server/domain/models/syslog_facility.dart';
-import 'package:syslog_server/domain/models/syslog_filter.dart';
-import 'package:syslog_server/domain/models/syslog_record.dart';
-import 'package:syslog_server/domain/models/syslog_severity.dart';
+import 'package:syslog_scout/data/services/database/syslog_database_service.dart';
+import 'package:syslog_scout/data/services/device/mac_address_helper.dart';
+import 'package:syslog_scout/data/services/generator/demo_syslog_generator.dart';
+import 'package:syslog_scout/data/services/parser/syslog_parser.dart';
+import 'package:syslog_scout/domain/models/syslog_facility.dart';
+import 'package:syslog_scout/domain/models/syslog_filter.dart';
+import 'package:syslog_scout/domain/models/syslog_record.dart';
+import 'package:syslog_scout/domain/models/syslog_severity.dart';
 
 void main() {
   group('Shared Device Library & MAC Dissection Tests', () {
@@ -65,7 +65,7 @@ void main() {
         name: 'Core Distribution Switch',
         vendor: 'Cisco Systems',
         deviceType: 'switch',
-        sourceApp: 'syslog-server',
+        sourceApp: 'syslog-scout',
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       ));

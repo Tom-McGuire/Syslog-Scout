@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Tom McGuire" "\0"
-            VALUE "FileDescription", "Syslog Server - Portable Syslog Server & Log Viewer" "\0"
+            VALUE "FileDescription", "Syslog Scout - Portable Syslog Collector & Log Analyzer" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "syslog_server" "\0"
+            VALUE "InternalName", "syslog_scout" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Tom McGuire. All rights reserved." "\0"
-            VALUE "OriginalFilename", "syslog_server.exe" "\0"
-            VALUE "ProductName", "Syslog Server" "\0"
+            VALUE "OriginalFilename", "syslog_scout.exe" "\0"
+            VALUE "ProductName", "Syslog Scout" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:syslog_server/data/services/parser/syslog_parser.dart';
-import 'package:syslog_server/domain/models/syslog_facility.dart';
-import 'package:syslog_server/domain/models/syslog_severity.dart';
+import 'package:syslog_scout/data/services/parser/syslog_parser.dart';
+import 'package:syslog_scout/domain/models/syslog_facility.dart';
+import 'package:syslog_scout/domain/models/syslog_severity.dart';
 
 void main() {
   group('SyslogParser Tests', () {

@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'package:syslog_server/data/repositories/syslog_repository.dart';
-import 'package:syslog_server/data/services/database/syslog_database_service.dart';
-import 'package:syslog_server/domain/models/syslog_facility.dart';
-import 'package:syslog_server/domain/models/syslog_filter.dart';
-import 'package:syslog_server/domain/models/syslog_severity.dart';
+import 'package:syslog_scout/data/repositories/syslog_repository.dart';
+import 'package:syslog_scout/data/services/database/syslog_database_service.dart';
+import 'package:syslog_scout/domain/models/syslog_facility.dart';
+import 'package:syslog_scout/domain/models/syslog_filter.dart';
+import 'package:syslog_scout/domain/models/syslog_severity.dart';
 
 void main() {
   group('Live Syslog Network Listener Tests', () {

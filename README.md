@@ -1,8 +1,10 @@
-# Syslog Server
+# Syslog Scout
 
-A portable, cross-platform Syslog server desktop application built with **Flutter Desktop** (Windows, macOS, Linux) and powered by an embedded **SQLite** engine.
+A portable, cross-platform Syslog collector and log analyzer desktop application built with **Flutter Desktop** (Windows, macOS, Linux) and powered by an embedded **SQLite** engine.
 
-Designed for network engineers, system administrators, and developers who need a lightweight, self-contained Syslog server to capture, inspect, and analyze logs sent from network devices (firewalls, switches, routers, Linux/Windows servers, ESXi hosts) in real-time or offline via CSV imports.
+Designed for network engineers, system administrators, and developers who need a lightweight, self-contained Syslog collector to capture, inspect, and analyze logs sent from network devices (firewalls, switches, routers, Linux/Windows servers, ESXi hosts) in real-time or offline via CSV imports.
+
+📖 **[User Manual (PDF)](USER_MANUAL.pdf)**
 
 ---
 
@@ -116,8 +118,8 @@ These tools are free and independent projects and are not yet code-signed with e
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/Tom-McGuire/Syslog-Server.git
-   cd Syslog-Server
+   git clone https://github.com/Tom-McGuire/Syslog-Scout.git
+   cd Syslog-Scout
    ```
 
 2. Install dependencies:

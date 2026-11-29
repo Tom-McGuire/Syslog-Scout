@@ -1,5 +1,5 @@
-name: syslog_server
-description: "A portable, cross-platform Syslog server desktop application built with Flutter and SQLite."
+name: syslog_scout
+description: "Syslog Scout — A portable, cross-platform RFC 3164/5424 Syslog collector & log analyzer built with Flutter and SQLite."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.7.4+1
+version: 0.8.0+1
 
 environment:
   sdk: ^3.13.0
@@ -42,6 +42,7 @@ dependencies:
   file_picker: ^13.1.0
   csv: ^8.0.0
   intl: ^0.20.3
+  url_launcher: ^6.3.1
   network_suite_shared:
     git:
       url: https://github.com/Tom-McGuire/network-suite-shared.git

@@ -119,7 +119,7 @@ class MacAddressHelper {
           vendor: cleanVendor,
           deviceType: category.key,
           notes: 'Discovered in syslog packet',
-          sourceApp: 'syslog-server',
+          sourceApp: 'syslog-scout',
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         ));

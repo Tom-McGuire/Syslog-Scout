@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'package:syslog_server/data/services/database/syslog_database_service.dart';
-import 'package:syslog_server/data/services/generator/demo_syslog_generator.dart';
-import 'package:syslog_server/domain/models/syslog_filter.dart';
+import 'package:syslog_scout/data/services/database/syslog_database_service.dart';
+import 'package:syslog_scout/data/services/generator/demo_syslog_generator.dart';
+import 'package:syslog_scout/domain/models/syslog_filter.dart';
 
 void main() {
   group('SyslogDatabaseService Tests', () {

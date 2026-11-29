@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:network_suite_shared/network_suite_shared.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
-import 'package:syslog_server/data/repositories/syslog_repository.dart';
-import 'package:syslog_server/data/services/database/syslog_database_service.dart';
-import 'package:syslog_server/domain/models/network_adapter_info.dart';
-import 'package:syslog_server/main.dart';
-import 'package:syslog_server/ui/features/server/view_models/syslog_view_model.dart';
-import 'package:syslog_server/ui/theme/app_theme.dart';
+import 'package:syslog_scout/data/repositories/syslog_repository.dart';
+import 'package:syslog_scout/data/services/database/syslog_database_service.dart';
+import 'package:syslog_scout/domain/models/network_adapter_info.dart';
+import 'package:syslog_scout/main.dart';
+import 'package:syslog_scout/ui/features/server/view_models/syslog_view_model.dart';
+import 'package:syslog_scout/ui/theme/app_theme.dart';
 
 void main() {
   tearDown(() async {
@@ -127,7 +127,7 @@ void main() {
         );
         expect(materialApp.themeMode, ThemeMode.light);
 
-        final titleText = tester.widget<Text>(find.text('SYSLOG SERVER'));
+        final titleText = tester.widget<Text>(find.text('SYSLOG SCOUT'));
         expect(titleText.style?.color, const Color(0xFF111827));
 
         // Verify demo walkthrough renders cleanly in Light Mode too.
@@ -165,7 +165,7 @@ void main() {
       );
       expect(materialApp.themeMode, ThemeMode.dark);
 
-      final titleText = tester.widget<Text>(find.text('SYSLOG SERVER'));
+      final titleText = tester.widget<Text>(find.text('SYSLOG SCOUT'));
       expect(titleText.style?.color, const Color(0xFFE0E0E0));
     });
   });

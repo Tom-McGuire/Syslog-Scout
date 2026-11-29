@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'package:syslog_server/data/repositories/syslog_repository.dart';
-import 'package:syslog_server/data/services/database/syslog_database_service.dart';
-import 'package:syslog_server/domain/models/launch_adapter_config.dart';
-import 'package:syslog_server/domain/models/network_adapter_info.dart';
-import 'package:syslog_server/ui/features/server/view_models/syslog_view_model.dart';
+import 'package:syslog_scout/data/repositories/syslog_repository.dart';
+import 'package:syslog_scout/data/services/database/syslog_database_service.dart';
+import 'package:syslog_scout/domain/models/launch_adapter_config.dart';
+import 'package:syslog_scout/domain/models/network_adapter_info.dart';
+import 'package:syslog_scout/ui/features/server/view_models/syslog_view_model.dart';
 
 void main() {
   const loopback = NetworkAdapterInfo(name: 'lo', ipAddress: '127.0.0.1');

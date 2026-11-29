@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:network_suite_shared/network_suite_shared.dart';
@@ -23,6 +24,19 @@ Future<void> main([List<String> args = const []]) async {
     debugPrint('Shared device database fallback: $e');
   }
 
+  // Safely initialize shared WAL-mode syslog database (standalone resilient).
+  try {
+    await SharedLogDatabase.instance.init();
+    unawaited(
+      SharedLogDatabase.instance.pruneOldEvents().catchError((Object e) {
+        debugPrint('Shared log database prune warning: $e');
+        return 0;
+      }),
+    );
+  } catch (e) {
+    debugPrint('Shared log database fallback: $e');
+  }
+
   runApp(SyslogServerApp(launchAdapterConfig: launchAdapterConfig));
 }
 
@@ -42,7 +56,8 @@ class SyslogServerApp extends StatefulWidget {
   State<SyslogServerApp> createState() => _SyslogServerAppState();
 }
 
-class _SyslogServerAppState extends State<SyslogServerApp> {
+class _SyslogServerAppState extends State<SyslogServerApp>
+    with WidgetsBindingObserver {
   late ThemeMode _themeMode;
   StreamSubscription<void>? _dbSubscription;
   Timer? _pollTimer;
@@ -56,6 +71,7 @@ class _SyslogServerAppState extends State<SyslogServerApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _themeMode = _currentThemeMode;
     _syncTheme();
     _dbSubscription = _db.onDatabaseChanged.listen((_) => _syncTheme());
@@ -65,6 +81,18 @@ class _SyslogServerAppState extends State<SyslogServerApp> {
         (_) => _syncTheme(),
       );
     }
+  }
+
+  @override
+  Future<AppExitResponse> didRequestAppExit() async {
+    try {
+      if (SharedLogDatabase.instance.isInitialized) {
+        SharedLogDatabase.instance.dispose();
+      }
+    } catch (_) {
+      // Ignore cleanup errors on shutdown.
+    }
+    return AppExitResponse.exit;
   }
 
   Future<void> _syncTheme() async {
@@ -84,6 +112,7 @@ class _SyslogServerAppState extends State<SyslogServerApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _dbSubscription?.cancel();
     _pollTimer?.cancel();
     super.dispose();
@@ -92,7 +121,7 @@ class _SyslogServerAppState extends State<SyslogServerApp> {
   @override
   Widget build(BuildContext context) {
     final app = MaterialApp(
-      title: 'Syslog Server',
+      title: 'Syslog Scout',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
       theme: AppTheme.lightTheme(),

@@ -82,6 +82,17 @@ class SyslogViewModel extends ChangeNotifier {
   Set<String> get selectedDeviceKeys => _filter.selectedDeviceKeys;
   Map<String, bool> get devicePreferences => _devicePreferences;
   Map<String, int> get deviceCounts => _deviceCounts;
+  bool get isSharedLogDbEnabled => _repository.isSharedLogDbEnabled;
+  bool get isSharedLogDbActive => _repository.isSharedLogDbActive;
+
+  void setSharedLogDbEnabled(bool enabled) {
+    _repository.setSharedLogDbEnabled(enabled);
+    notifyListeners();
+  }
+
+  void toggleSharedLogDb() {
+    setSharedLogDbEnabled(!isSharedLogDbEnabled);
+  }
 
   /// Checks whether a specific [SharedDevice] is visible as a filter pill in this application.
   /// Devices without custom names are automatically hidden by default unless explicitly unhidden.
@@ -598,7 +609,7 @@ class SyslogViewModel extends ChangeNotifier {
       deviceType: category?.trim(),
       vendor: vendor?.trim(),
       notes: notes?.trim(),
-      sourceApp: 'Syslog Server',
+      sourceApp: 'Syslog Scout',
       createdAt: existing?.createdAt ?? DateTime.now(),
       updatedAt: DateTime.now(),
     );
