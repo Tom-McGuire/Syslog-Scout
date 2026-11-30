@@ -465,12 +465,29 @@ class _SyslogControlBarState extends State<SyslogControlBar> {
                             ),
                             const SizedBox(width: 8),
 
-                            // Export Menu Button (Standardized chip style)
+                            // Import / Export Menu Button (Standardized chip style)
                             PopupMenuButton<String>(
-                              tooltip: 'Export Logs',
-                              enabled: vm.logs.isNotEmpty,
+                              tooltip: 'Import / Export Logs',
                               onSelected: (val) async {
-                                if (val == 'csv') {
+                                if (val == 'import_csv') {
+                                  if (!isImporting) {
+                                    await _handleImportCsv(context, vm);
+                                  }
+                                } else if (val == 'backfill_shared') {
+                                  final count = await vm.backfillExternalSharedLogs();
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          count > 0
+                                              ? 'Loaded $count external event(s) from shared_logs.db (last hour)'
+                                              : 'No new external suite events found in the last hour',
+                                        ),
+                                        duration: const Duration(seconds: 3),
+                                      ),
+                                    );
+                                  }
+                                } else if (val == 'csv') {
                                   final path = await vm.exportCsv();
                                   if (path != null && context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
@@ -486,24 +503,68 @@ class _SyslogControlBarState extends State<SyslogControlBar> {
                                   }
                                 }
                               },
-                              itemBuilder: (context) => const [
-                                PopupMenuItem(
-                                  value: 'csv',
-                                  child: Row(
+                              itemBuilder: (context) => [
+                                PopupMenuItem<String>(
+                                  value: 'import_csv',
+                                  enabled: !isImporting,
+                                  child: const Row(
                                     children: [
-                                      Icon(Icons.table_chart, size: 16),
+                                      Icon(Icons.file_open_outlined, size: 16),
                                       SizedBox(width: 8),
-                                      Text('Export as CSV'),
+                                      Flexible(
+                                        child: Text(
+                                          'Import CSV / Log File...',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
-                                PopupMenuItem(
-                                  value: 'json',
+                                const PopupMenuItem<String>(
+                                  value: 'backfill_shared',
                                   child: Row(
+                                    children: [
+                                      Icon(Icons.history_rounded, size: 16),
+                                      SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          'Backfill Shared Logs (Last Hour)',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const PopupMenuDivider(),
+                                PopupMenuItem<String>(
+                                  value: 'csv',
+                                  enabled: vm.logs.isNotEmpty,
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.table_chart, size: 16),
+                                      SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          'Export as CSV',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem<String>(
+                                  value: 'json',
+                                  enabled: vm.logs.isNotEmpty,
+                                  child: const Row(
                                     children: [
                                       Icon(Icons.code, size: 16),
                                       SizedBox(width: 8),
-                                      Text('Export as JSON'),
+                                      Flexible(
+                                        child: Text(
+                                          'Export as JSON',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -513,37 +574,29 @@ class _SyslogControlBarState extends State<SyslogControlBar> {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: vm.logs.isNotEmpty
-                                        ? AppTheme.inputBorder
-                                        : AppTheme.border,
+                                    color: AppTheme.inputBorder,
                                   ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
-                                      Icons.download,
+                                      Icons.import_export,
                                       size: 15,
-                                      color: vm.logs.isNotEmpty
-                                          ? (AppTheme.isDark ? Colors.white70 : AppTheme.textPrimary)
-                                          : AppTheme.textMuted,
+                                      color: AppTheme.isDark ? Colors.white70 : AppTheme.textPrimary,
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
-                                      'Export',
+                                      'Import / Export',
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: vm.logs.isNotEmpty
-                                            ? (AppTheme.isDark ? Colors.white70 : AppTheme.textPrimary)
-                                            : AppTheme.textMuted,
+                                        color: AppTheme.isDark ? Colors.white70 : AppTheme.textPrimary,
                                       ),
                                     ),
                                     Icon(
                                       Icons.arrow_drop_down,
                                       size: 14,
-                                      color: vm.logs.isNotEmpty
-                                          ? (AppTheme.isDark ? Colors.white70 : AppTheme.textPrimary)
-                                          : AppTheme.textMuted,
+                                      color: AppTheme.isDark ? Colors.white70 : AppTheme.textPrimary,
                                     ),
                                   ],
                                 ),

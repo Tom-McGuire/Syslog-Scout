@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:network_suite_shared/network_suite_shared.dart';
 import '../../../../data/repositories/syslog_repository.dart';
+import '../../../../data/services/database/shared_log_writer_service.dart';
 import '../../../../data/services/device/mac_address_helper.dart';
 import '../../../../data/services/export/export_service.dart';
 import '../../../../data/services/import/csv_import_service.dart';
@@ -92,6 +93,27 @@ class SyslogViewModel extends ChangeNotifier {
 
   void toggleSharedLogDb() {
     setSharedLogDbEnabled(!isSharedLogDbEnabled);
+  }
+
+  Future<SharedLogDbStats> getSharedLogDbStats() =>
+      _repository.getSharedLogDbStats();
+
+  Future<int> pruneSharedLogDb() => _repository.pruneSharedLogDb();
+
+  Future<int> clearSharedLogDb() => _repository.clearSharedLogDb();
+
+  Future<int> backfillExternalSharedLogs({
+    Duration window = const Duration(hours: 1),
+    int limit = 200,
+  }) async {
+    final added = await _repository.backfillExternalSharedLogs(
+      window: window,
+      limit: limit,
+    );
+    if (added > 0) {
+      _refreshState();
+    }
+    return added;
   }
 
   /// Checks whether a specific [SharedDevice] is visible as a filter pill in this application.

@@ -9,6 +9,7 @@ import '../../../theme/app_theme.dart';
 import '../view_models/syslog_view_model.dart';
 import 'device_mac_chip.dart';
 import 'rename_device_dialog.dart';
+import 'shared_log_db_dialog.dart';
 
 enum SyslogTableColumn {
   no('ID', 'id', 65.0, 45.0),
@@ -558,10 +559,10 @@ class _SyslogTableViewState extends State<SyslogTableView> {
           if (vm.isSharedLogDbActive || !vm.isSharedLogDbEnabled) ...[
             Tooltip(
               message: vm.isSharedLogDbActive
-                  ? 'Mirroring live syslog events to shared_logs.db for companion apps (click to pause)'
-                  : 'Shared Log DB mirroring is paused (click to resume)',
+                  ? 'Shared Log DB active (live read & write) — click for storage stats & controls'
+                  : 'Shared Log DB sync is paused — click for storage stats & controls',
               child: InkWell(
-                onTap: () => vm.toggleSharedLogDb(),
+                onTap: () => SharedLogDbDialog.show(context),
                 borderRadius: BorderRadius.circular(4),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),

@@ -4,6 +4,7 @@ import '../../domain/models/server_status.dart';
 import '../../domain/models/syslog_filter.dart';
 import '../../domain/models/syslog_record.dart';
 import '../../domain/models/syslog_severity.dart';
+import '../services/database/shared_log_reader_service.dart';
 import '../services/database/shared_log_writer_service.dart';
 import '../services/database/syslog_database_service.dart';
 import '../services/device/mac_address_helper.dart';
@@ -17,6 +18,7 @@ class SyslogRepository {
     SyslogDatabaseService? databaseService,
     Future<List<NetworkAdapterInfo>> Function()? adapterProvider,
     SharedLogWriterService? sharedLogWriter,
+    SharedLogReaderService? sharedLogReader,
   })  : _db = databaseService ?? SyslogDatabaseService(),
         _adapterProvider =
             adapterProvider ?? NetworkAdapterService.getAvailableAdapters,
@@ -25,11 +27,18 @@ class SyslogRepository {
       onBatchReceived: _handleBatchReceived,
       onStatusChanged: _handleStatusChanged,
     );
+    _sharedLogReader = sharedLogReader ??
+        SharedLogReaderService(
+          onExternalEventsReceived: _handleExternalSharedEvents,
+          enabled: _sharedLogWriter.isEnabled,
+        );
+    unawaited(_sharedLogReader.start());
   }
 
   final SyslogDatabaseService _db;
   final Future<List<NetworkAdapterInfo>> Function() _adapterProvider;
   final SharedLogWriterService _sharedLogWriter;
+  late final SharedLogReaderService _sharedLogReader;
   late final SyslogListenerService _listener;
   String? _loadedFileName;
 
@@ -38,9 +47,36 @@ class SyslogRepository {
 
   void setSharedLogDbEnabled(bool enabled) {
     _sharedLogWriter.setEnabled(enabled);
+    _sharedLogReader.setEnabled(enabled);
   }
 
   Future<void> flushSharedLogWriter() => _sharedLogWriter.flush();
+
+  Future<SharedLogDbStats> getSharedLogDbStats() => _sharedLogWriter.getStats();
+
+  Future<int> pruneSharedLogDb() => _sharedLogWriter.pruneNow();
+
+  Future<int> clearSharedLogDb() => _sharedLogWriter.clearSharedLogDb();
+
+  /// On-demand backfill of recent external events from `shared_logs.db`
+  /// (e.g. Multicast Scout urgent errors from the last hour), deduplicated
+  /// against the local session DB.
+  Future<int> backfillExternalSharedLogs({
+    Duration window = const Duration(hours: 1),
+    int limit = 200,
+  }) async {
+    final records = await _sharedLogReader.fetchRecentExternalEvents(
+      window: window,
+      limit: limit,
+    );
+    if (records.isEmpty) return 0;
+
+    final result = _db.insertBatchDeduplicated(records);
+    if (result.inserted.isNotEmpty && !_batchStreamController.isClosed) {
+      _batchStreamController.add(result.inserted);
+    }
+    return result.inserted.length;
+  }
 
   final StreamController<List<SyslogRecord>> _batchStreamController =
       StreamController<List<SyslogRecord>>.broadcast();
@@ -68,6 +104,18 @@ class SyslogRepository {
       }
     } catch (e) {
       _handleStatusChanged(_listener.status.copyWith(lastError: 'Database insert error: $e'));
+    }
+  }
+
+  void _handleExternalSharedEvents(List<SyslogRecord> externalBatch) {
+    if (externalBatch.isEmpty || _batchStreamController.isClosed) return;
+    try {
+      final inserted = _db.insertBatch(externalBatch);
+      if (!_batchStreamController.isClosed) {
+        _batchStreamController.add(inserted);
+      }
+    } catch (_) {
+      // Standalone resilient: ignore external tail insert failures.
     }
   }
 
@@ -200,6 +248,7 @@ class SyslogRepository {
 
   void dispose() {
     _listener.stop();
+    _sharedLogReader.dispose();
     unawaited(_sharedLogWriter.dispose());
     _batchStreamController.close();
     _statusStreamController.close();

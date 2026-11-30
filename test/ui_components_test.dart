@@ -371,13 +371,15 @@ void main() {
       final startBtn = find.text('Start Server');
       expect(startBtn, findsOneWidget);
 
-      // Open Export Popup Menu
-      final exportBtn = find.byTooltip('Export Logs');
+      // Open Import / Export Popup Menu
+      final exportBtn = find.byTooltip('Import / Export Logs');
       expect(exportBtn, findsOneWidget);
       await tester.ensureVisible(exportBtn);
       await tester.tap(exportBtn);
       await tester.pumpAndSettle();
 
+      expect(find.text('Import CSV / Log File...'), findsOneWidget);
+      expect(find.text('Backfill Shared Logs (Last Hour)'), findsOneWidget);
       expect(find.text('Export as CSV'), findsOneWidget);
       expect(find.text('Export as JSON'), findsOneWidget);
     });
