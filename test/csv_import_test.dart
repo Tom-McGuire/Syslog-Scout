@@ -347,5 +347,50 @@ void main() {
 
       repo.dispose();
     });
+
+    test('Auto-detects headerless 6-column CSV with Device IP and internal device names', () {
+      const csv = '''
+2026-12-01 10:15:01,10.101.20.5,local7,Error,Switch-Core,Port 1/0/24 link down
+2026-12-01 10:15:02,Conductor,daemon,Warning,ConductorService,NTP peer unreachable
+''';
+
+      final result = CsvImportService.parseCsv(csv);
+
+      expect(result.detectedFormat, 'Structured CSV (Headerless)');
+      expect(result.records.length, 2);
+
+      final r1 = result.records[0];
+      expect(r1.remoteIp, '10.101.20.5');
+      expect(r1.facility, SyslogFacility.local7);
+      expect(r1.severity, SyslogSeverity.error);
+      expect(r1.appName, 'Switch-Core');
+      expect(r1.message, 'Port 1/0/24 link down');
+
+      final r2 = result.records[1];
+      expect(r2.remoteIp, 'Conductor');
+      expect(r2.hostname, 'Conductor');
+      expect(r2.facility, SyslogFacility.daemon);
+      expect(r2.severity, SyslogSeverity.warning);
+      expect(r2.appName, 'ConductorService');
+      expect(r2.message, 'NTP peer unreachable');
+    });
+
+    test('Maps headed 6-column CSV (Date and Time, Device IP, Facility, Error level, Sender Name, Message)', () {
+      const csv = '''
+Date and Time,Device IP or Device Name,Facility,Error level,Sender Name,Message
+2026-12-01 12:00:00,192.168.50.10,user,Critical,LightingConsole,sACN Universe 1 timeout
+''';
+
+      final result = CsvImportService.parseCsv(csv);
+
+      expect(result.detectedFormat, 'Structured CSV');
+      expect(result.records.length, 1);
+      final r = result.records.first;
+      expect(r.remoteIp, '192.168.50.10');
+      expect(r.facility, SyslogFacility.user);
+      expect(r.severity, SyslogSeverity.critical);
+      expect(r.appName, 'LightingConsole');
+      expect(r.message, 'sACN Universe 1 timeout');
+    });
   });
 }

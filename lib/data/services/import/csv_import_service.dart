@@ -74,13 +74,22 @@ class CsvImportService {
 
     // Check if row 0 is a recognized header
     final firstRow = rows.first.map((e) => e.toString().trim()).toList();
-    final headerIndexMap = _detectHeaders(firstRow);
+    var headerIndexMap = _detectHeaders(firstRow);
+    final bool hasHeaderRow = headerIndexMap.isNotEmpty;
+
+    // Auto-detect headerless 6-column syslog CSVs:
+    // [Date and Time, Device IP or Name, Facility, Error Level, Sender Name, Message]
+    if (!hasHeaderRow) {
+      headerIndexMap = _detectHeaderlessSixColumnFormat(firstRow);
+    }
 
     final records = <SyslogRecord>[];
     final deviceMappings = <String, String>{};
     int skippedCount = 0;
-    final int startRowIndex = headerIndexMap.isNotEmpty ? 1 : 0;
-    final String format = headerIndexMap.isNotEmpty ? 'Structured CSV' : 'Raw Lines CSV';
+    final int startRowIndex = hasHeaderRow ? 1 : 0;
+    final String format = hasHeaderRow
+        ? 'Structured CSV'
+        : (headerIndexMap.isNotEmpty ? 'Structured CSV (Headerless)' : 'Raw Lines CSV');
 
     final nowMs = DateTime.now().millisecondsSinceEpoch;
 
@@ -202,13 +211,13 @@ class CsvImportService {
 
       if (_matches(h, ['message', 'msg', 'log', 'text', 'payload', 'rawpayload', 'description', 'details', 'data', 'body']) && !map.containsKey('message')) {
         map['message'] = i;
-      } else if (_matches(h, ['severity', 'severityname', 'level', 'priority', 'pri', 'loglevel', 'status', 'sev']) && !map.containsKey('severity')) {
+      } else if (_matches(h, ['severity', 'severityname', 'errorlevel', 'severitylevel', 'level', 'priority', 'pri', 'loglevel', 'status', 'sev']) && !map.containsKey('severity')) {
         map['severity'] = i;
       } else if (_matches(h, ['facility', 'facilityname', 'category', 'fac']) && !map.containsKey('facility')) {
         map['facility'] = i;
-      } else if (_matches(h, ['receivedat', 'timestamp', 'time', 'date', 'datetime', 'eventtime', 'loggedtime']) && !map.containsKey('timestamp')) {
+      } else if (_matches(h, ['receivedat', 'timestamp', 'dateandtime', 'datetime', 'time', 'date', 'eventtime', 'loggedtime']) && !map.containsKey('timestamp')) {
         map['timestamp'] = i;
-      } else if (_matches(h, ['remoteip', 'sourceip', 'srcip', 'clientip', 'source', 'ip', 'hostip', 'senderip']) && !map.containsKey('remoteIp')) {
+      } else if (_matches(h, ['remoteip', 'sourceip', 'srcip', 'clientip', 'deviceip', 'ipaddress', 'hostaddress', 'source', 'ip', 'hostip', 'senderip']) && !map.containsKey('remoteIp')) {
         map['remoteIp'] = i;
       } else if (_matches(h, ['remoteport', 'sourceport', 'srcport', 'port']) && !map.containsKey('remotePort')) {
         map['remotePort'] = i;
@@ -220,7 +229,7 @@ class CsvImportService {
         map['macAddress'] = i;
       } else if (_matches(h, ['hostname', 'host', 'device', 'sourcename', 'node', 'machinename']) && !map.containsKey('hostname')) {
         map['hostname'] = i;
-      } else if (_matches(h, ['appname', 'app', 'tag', 'program', 'process']) && !map.containsKey('appName')) {
+      } else if (_matches(h, ['appname', 'sendername', 'sender', 'application', 'service', 'app', 'tag', 'program', 'process']) && !map.containsKey('appName')) {
         map['appName'] = i;
       } else if (_matches(h, ['procid', 'pid', 'processid']) && !map.containsKey('procId')) {
         map['procId'] = i;
@@ -237,6 +246,69 @@ class CsvImportService {
       return map;
     }
     return {};
+  }
+
+  static final RegExp _dateLikePattern = RegExp(
+    r'^(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|[A-Za-z]{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})',
+  );
+
+  static final RegExp _ipv4OrIpv6Pattern = RegExp(
+    r'^(\d{1,3}(\.\d{1,3}){3}|[0-9a-fA-F:]+:[0-9a-fA-F:]+)$',
+  );
+
+  /// Detects a headerless 6-column syslog export ordered as:
+  /// `[Date and Time, Device IP or Name, Facility, Error Level, Sender Name, Message]`.
+  static Map<String, int> _detectHeaderlessSixColumnFormat(List<String> firstRow) {
+    if (firstRow.length != 6) return {};
+
+    final col0 = firstRow[0].trim();
+    final col2 = firstRow[2].trim();
+    final col3 = firstRow[3].trim();
+
+    final looksLikeTimestamp =
+        DateTime.tryParse(col0) != null || _dateLikePattern.hasMatch(col0);
+    if (!looksLikeTimestamp) return {};
+
+    final looksLikeSeverity = _isRecognizedSeverity(col3);
+    final looksLikeFacility = _isRecognizedFacility(col2);
+    if (!looksLikeSeverity && !looksLikeFacility) return {};
+
+    return const {
+      'timestamp': 0,
+      'remoteIp': 1,
+      'facility': 2,
+      'severity': 3,
+      'appName': 4,
+      'message': 5,
+    };
+  }
+
+  static bool _isRecognizedSeverity(String value) {
+    final clean = value.trim().toLowerCase();
+    if (clean.isEmpty) return false;
+    final code = int.tryParse(clean);
+    if (code != null && code >= 0 && code <= 7) return true;
+    return clean.contains('emerg') ||
+        clean.contains('alert') ||
+        clean.contains('crit') ||
+        clean.contains('err') ||
+        clean.contains('warn') ||
+        clean.contains('notice') ||
+        clean.contains('info') ||
+        clean.contains('debug');
+  }
+
+  static bool _isRecognizedFacility(String value) {
+    final clean = value.trim().toLowerCase();
+    if (clean.isEmpty) return false;
+    final code = int.tryParse(clean);
+    if (code != null && code >= 0 && code <= 23) return true;
+    for (final fac in SyslogFacility.values) {
+      if (clean == fac.nameStr.toLowerCase() || clean == fac.name.toLowerCase()) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static bool _matches(String actual, List<String> candidates) {
@@ -294,7 +366,7 @@ class CsvImportService {
     final tsStr = getCol('timestamp');
     final (receivedAtMs, originalTsStr) = _parseTimestamp(tsStr, defaultTimeMs);
 
-    final remoteIp = getCol('remoteIp') ?? '127.0.0.1';
+    final rawRemoteIp = getCol('remoteIp');
     final portStr = getCol('remotePort');
     final remotePort = int.tryParse(portStr ?? '') ?? 514;
     final transport = getCol('transport') ?? 'CSV';
@@ -305,9 +377,26 @@ class CsvImportService {
     final procId = getCol('procId');
     final msgId = getCol('msgId');
 
+    // If the IP column contains an internal device name (non-IP), preserve it
+    // as both remoteIp (so it stays filterable in Source IPs) and hostname if
+    // no separate hostname column was present.
+    final remoteIp = (rawRemoteIp != null && rawRemoteIp.isNotEmpty)
+        ? rawRemoteIp
+        : (hostname != null && hostname.isNotEmpty)
+            ? hostname
+            : (deviceName != null && deviceName.isNotEmpty)
+                ? deviceName
+                : '127.0.0.1';
+
     final effectiveHostname = (hostname != null && hostname.isNotEmpty)
         ? hostname
-        : deviceName;
+        : (deviceName != null && deviceName.isNotEmpty)
+            ? deviceName
+            : (rawRemoteIp != null &&
+                    rawRemoteIp.isNotEmpty &&
+                    !_ipv4OrIpv6Pattern.hasMatch(rawRemoteIp))
+                ? rawRemoteIp
+                : null;
 
     final record = SyslogRecord(
       receivedAtMs: receivedAtMs,
