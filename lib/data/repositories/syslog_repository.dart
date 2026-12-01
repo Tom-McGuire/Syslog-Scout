@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import '../../domain/models/network_adapter_info.dart';
 import '../../domain/models/server_status.dart';
 import '../../domain/models/syslog_filter.dart';
@@ -169,6 +170,7 @@ class SyslogRepository {
   void removeAppState(String key) => _db.removeAppState(key);
   Map<String, int> getRemoteIpCounts([SyslogFilterCriteria? filter]) => _db.getRemoteIpCounts(filter);
   Map<String, int> getHostnameCounts([SyslogFilterCriteria? filter]) => _db.getHostnameCounts(filter);
+  Map<String, int> getMacCounts([SyslogFilterCriteria? filter]) => _db.getMacCounts(filter);
   int getCountForDeviceKey(String key, [SyslogFilterCriteria? filter]) => _db.getCountForDeviceKey(key, filter);
 
   void loadDemoLogs() {
@@ -189,23 +191,20 @@ class SyslogRepository {
       clearLogs();
     }
 
-    final result = CsvImportService.parseCsv(csvContent);
-    final insertedRecords = <SyslogRecord>[];
+    // Parse large CSV files off the main UI isolate to avoid UI freezes.
+    final result = csvContent.length > 65536
+        ? await Isolate.run(() => CsvImportService.parseCsv(csvContent))
+        : CsvImportService.parseCsv(csvContent);
+
+    var insertedRecords = <SyslogRecord>[];
     int duplicateCount = 0;
 
     if (result.records.isNotEmpty) {
-      const chunkSize = 500;
-      for (int i = 0; i < result.records.length; i += chunkSize) {
-        final end = (i + chunkSize < result.records.length) ? i + chunkSize : result.records.length;
-        final chunk = result.records.sublist(i, end);
-        final batchResult = _db.insertBatchDeduplicated(chunk);
-        duplicateCount += batchResult.duplicateCount;
-        if (batchResult.inserted.isNotEmpty) {
-          insertedRecords.addAll(batchResult.inserted);
-          if (!_batchStreamController.isClosed) {
-            _batchStreamController.add(batchResult.inserted);
-          }
-        }
+      final batchResult = _db.insertBatchDeduplicated(result.records);
+      insertedRecords = batchResult.inserted;
+      duplicateCount = batchResult.duplicateCount;
+      if (insertedRecords.isNotEmpty && !_batchStreamController.isClosed) {
+        _batchStreamController.add(insertedRecords);
       }
     }
 

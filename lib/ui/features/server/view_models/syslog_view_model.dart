@@ -61,6 +61,8 @@ class SyslogViewModel extends ChangeNotifier {
   bool _showAutoDetected = false;
   Map<String, bool> _devicePreferences = {};
   Map<String, int> _deviceCounts = {};
+  Map<String, int> _ipCounts = {};
+  Map<String, int> _hostnameCounts = {};
   static const int defaultPageSize = 1000;
 
   // Getters
@@ -81,8 +83,13 @@ class SyslogViewModel extends ChangeNotifier {
   bool get sortAscending => _filter.sortAscending;
   bool get showAutoDetected => _showAutoDetected;
   Set<String> get selectedDeviceKeys => _filter.selectedDeviceKeys;
+  Set<String> get selectedIps => _filter.selectedIps;
+  bool get isSeverityNot => _filter.isSeverityNot;
+  bool get isDeviceNot => _filter.isDeviceNot;
+  bool get isIpNot => _filter.isIpNot;
   Map<String, bool> get devicePreferences => _devicePreferences;
   Map<String, int> get deviceCounts => _deviceCounts;
+  Map<String, int> get ipCounts => _ipCounts;
   bool get isSharedLogDbEnabled => _repository.isSharedLogDbEnabled;
   bool get isSharedLogDbActive => _repository.isSharedLogDbActive;
 
@@ -217,15 +224,13 @@ class SyslogViewModel extends ChangeNotifier {
     final visibleMacs = visibleDevices.map((d) => d.macAddress.toUpperCase()).toSet();
     final visibleNames = visibleDevices.map((d) => d.name.toLowerCase()).toSet();
 
-    final ipCounts = _repository.getRemoteIpCounts(_filter);
-    for (final ip in ipCounts.keys) {
+    for (final ip in _ipCounts.keys) {
       if ((_devicePreferences[ip] != true) && !visibleNames.contains(ip.toLowerCase())) {
         sources.add(ip);
       }
     }
 
-    final hostCounts = _repository.getHostnameCounts(_filter);
-    for (final host in hostCounts.keys) {
+    for (final host in _hostnameCounts.keys) {
       if ((_devicePreferences[host] != true) &&
           !visibleNames.contains(host.toLowerCase()) &&
           !visibleMacs.contains(host.toUpperCase()) &&
@@ -324,14 +329,19 @@ class SyslogViewModel extends ChangeNotifier {
   void _refreshState() {
     _totalLogCount = _repository.getLogCount(_filter);
     _severityCounts = _repository.getSeverityCounts(_filter);
+    _ipCounts = _repository.getRemoteIpCounts(_filter);
+    _hostnameCounts = _showAutoDetected
+        ? _repository.getHostnameCounts(_filter)
+        : const {};
 
+    final macCounts = _repository.getMacCounts(_filter);
     final newDeviceCounts = <String, int>{};
     for (final dev in knownLabeledDevices) {
-      newDeviceCounts[dev.macAddress] = _repository.getCountForDeviceKey(dev.macAddress, _filter);
+      newDeviceCounts[dev.macAddress] = macCounts[dev.macAddress] ?? 0;
     }
     if (_showAutoDetected) {
       for (final src in autoDetectedSources) {
-        newDeviceCounts[src] = _repository.getCountForDeviceKey(src, _filter);
+        newDeviceCounts[src] = _ipCounts[src] ?? _hostnameCounts[src] ?? 0;
       }
     }
     _deviceCounts = newDeviceCounts;
@@ -413,6 +423,41 @@ class SyslogViewModel extends ChangeNotifier {
       updated.add(severity);
     }
     _filter = _filter.copyWith(selectedSeverities: updated);
+    _refreshState();
+  }
+
+  void setSeverityNot(bool isNot) {
+    if (_filter.isSeverityNot == isNot) return;
+    _filter = _filter.copyWith(isSeverityNot: isNot);
+    _refreshState();
+  }
+
+  void setDeviceNot(bool isNot) {
+    if (_filter.isDeviceNot == isNot) return;
+    _filter = _filter.copyWith(isDeviceNot: isNot);
+    _refreshState();
+  }
+
+  void toggleIpFilter(String ip) {
+    final updated = Set<String>.from(_filter.selectedIps);
+    if (updated.contains(ip)) {
+      updated.remove(ip);
+    } else {
+      updated.add(ip);
+    }
+    _filter = _filter.copyWith(selectedIps: updated);
+    _refreshState();
+  }
+
+  void clearIpFilters() {
+    if (_filter.selectedIps.isEmpty) return;
+    _filter = _filter.copyWith(selectedIps: const {});
+    _refreshState();
+  }
+
+  void setIpNot(bool isNot) {
+    if (_filter.isIpNot == isNot) return;
+    _filter = _filter.copyWith(isIpNot: isNot);
     _refreshState();
   }
 
@@ -514,6 +559,9 @@ class SyslogViewModel extends ChangeNotifier {
     _logs.clear();
     _selectedRecord = null;
     _totalLogCount = 0;
+    _ipCounts = {};
+    _hostnameCounts = {};
+    _deviceCounts = {};
     _severityCounts = {
       for (final s in SyslogSeverity.values) s: 0,
     };

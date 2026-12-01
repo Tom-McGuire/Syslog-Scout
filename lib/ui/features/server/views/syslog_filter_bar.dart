@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:network_suite_shared/network_suite_shared.dart';
 import 'package:provider/provider.dart';
 import '../../../../domain/models/syslog_facility.dart';
+import '../../../../domain/models/syslog_filter.dart';
 import '../../../../domain/models/syslog_severity.dart';
 import '../../../theme/app_theme.dart';
 import '../view_models/syslog_view_model.dart';
@@ -18,17 +19,13 @@ class SyslogFilterBar extends StatefulWidget {
 
 class _SyslogFilterBarState extends State<SyslogFilterBar> {
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _ipController = TextEditingController();
   Timer? _searchDebounce;
-  Timer? _ipDebounce;
   bool _isExpanded = true;
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
-    _ipDebounce?.cancel();
     _searchController.dispose();
-    _ipController.dispose();
     super.dispose();
   }
 
@@ -36,13 +33,6 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 250), () {
       vm.setSearchQuery(val);
-    });
-  }
-
-  void _onIpChanged(String val, SyslogViewModel vm) {
-    _ipDebounce?.cancel();
-    _ipDebounce = Timer(const Duration(milliseconds: 250), () {
-      vm.setRemoteIpFilter(val);
     });
   }
 
@@ -149,6 +139,38 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
     }
   }
 
+  Widget _buildRowHeader({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required bool isNot,
+    required ValueChanged<bool> onNotChanged,
+  }) {
+    return SizedBox(
+      width: 175,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          AndNotToggle(
+            isNot: isNot,
+            onChanged: onNotChanged,
+          ),
+          const SizedBox(width: 8),
+          Icon(icon, size: 14, color: iconColor),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SyslogViewModel>();
@@ -162,12 +184,12 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Row 1: Search text, IP input, Facility, Auto-Detected Switch & Expand/Collapse
+          // Row 1: Search text, Facility, Auto-Detected Switch, Clear Filters & Expand/Collapse
           Row(
             children: [
               // Search Query with 250ms debounce
               Expanded(
-                flex: 3,
+                flex: 4,
                 child: SizedBox(
                   height: 34,
                   child: TextField(
@@ -184,34 +206,6 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
                                 _searchDebounce?.cancel();
                                 _searchController.clear();
                                 vm.setSearchQuery('');
-                              },
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // Source IP filter with 250ms debounce
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: 34,
-                  child: TextField(
-                    controller: _ipController,
-                    onChanged: (val) => _onIpChanged(val, vm),
-                    style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                    decoration: InputDecoration(
-                      hintText: 'Filter Source IP...',
-                      prefixIcon: const Icon(Icons.router, size: 16),
-                      suffixIcon: _ipController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear, size: 14),
-                              onPressed: () {
-                                _ipDebounce?.cancel();
-                                _ipController.clear();
-                                vm.setRemoteIpFilter('');
                               },
                             )
                           : null,
@@ -264,7 +258,7 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
               ),
               const SizedBox(width: 10),
 
-              // Auto-Detected Switch Container (Consistent with Packet Inspector)
+              // Auto-Detected Switch Container (Consistent with Packet Scout)
               Container(
                 height: 34,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -311,15 +305,13 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onPressed: () {
                     _searchDebounce?.cancel();
-                    _ipDebounce?.cancel();
                     _searchController.clear();
-                    _ipController.clear();
                     vm.resetFilters();
                   },
                 ),
               ],
 
-              const Spacer(),
+              const SizedBox(width: 8),
 
               // Collapse / Expand Toggle
               Tooltip(
@@ -334,15 +326,88 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
 
           if (_isExpanded) ...[
             const SizedBox(height: 8),
-            // Row 2: Triage Severity Filter Row (Above Devices Row, matching Packet Inspector)
+            // Pill Row 1: Triage Severity Filter Row (with AND/NOT toggle)
             _buildTriageFilterRow(context, vm, filter, severityCounts),
 
-            const SizedBox(height: 8),
-            // Row 3: Scrollable Device Filter Row
+            const SizedBox(height: 6),
+            // Pill Row 2: Shared Device Library & Auto-Detected Filter Row (with AND/NOT toggle)
             _buildDeviceFilterRow(context, vm),
+
+            const SizedBox(height: 6),
+            // Pill Row 3: Dynamic Source IP Filter Row from active logs/CSV (with AND/NOT toggle)
+            _buildIpFilterRow(context, vm),
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildTriageFilterRow(
+    BuildContext context,
+    SyslogViewModel vm,
+    SyslogFilterCriteria filter,
+    Map<SyslogSeverity, int> severityCounts,
+  ) {
+    final isNot = filter.isSeverityNot;
+    return Row(
+      children: [
+        _buildRowHeader(
+          icon: Icons.shield_outlined,
+          iconColor: Colors.orangeAccent,
+          title: 'Triage',
+          isNot: isNot,
+          onNotChanged: vm.setSeverityNot,
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: SyslogSeverity.values.map((sev) {
+                final isSelected = filter.selectedSeverities.contains(sev);
+                final count = severityCounts[sev] ?? 0;
+                final activeColor = isNot ? Colors.redAccent : sev.color;
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6.0),
+                  child: FilterChip(
+                    selected: isSelected,
+                    showCheckmark: false,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    avatar: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: sev.color,
+                      ),
+                    ),
+                    label: Text(
+                      '${sev.label} ($count)',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        decoration: (isSelected && isNot) ? TextDecoration.lineThrough : null,
+                        color: isSelected
+                            ? (AppTheme.isDark ? Colors.white : AppTheme.textPrimary)
+                            : AppTheme.textSecondary,
+                      ),
+                    ),
+                    selectedColor: activeColor.withValues(alpha: 0.30),
+                    backgroundColor: AppTheme.surfaceHigh,
+                    side: BorderSide(
+                      color: isSelected ? activeColor : AppTheme.inputBorder,
+                      width: 1,
+                    ),
+                    onSelected: (_) => vm.toggleSeverity(sev),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -350,19 +415,16 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
     final knownDevices = vm.knownLabeledDevices;
     final autoDetected = vm.showAutoDetected ? vm.autoDetectedSources : const <String>[];
     final deviceCounts = vm.deviceCounts;
+    final isNot = vm.isDeviceNot;
 
     return Row(
       children: [
-        const Padding(
-          padding: EdgeInsets.only(right: 8.0),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.devices, size: 14, color: Colors.blueAccent),
-              SizedBox(width: 4),
-              Text('Devices', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ],
-          ),
+        _buildRowHeader(
+          icon: Icons.devices,
+          iconColor: Colors.blueAccent,
+          title: 'Devices',
+          isNot: isNot,
+          onNotChanged: vm.setDeviceNot,
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -373,6 +435,8 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
                 ...knownDevices.map((device) {
                   final isSelected = vm.selectedDeviceKeys.contains(device.macAddress);
                   final count = deviceCounts[device.macAddress] ?? 0;
+                  final activeColor =
+                      isNot ? Colors.redAccent : Theme.of(context).colorScheme.primary;
 
                   return Padding(
                     padding: const EdgeInsets.only(right: 6.0),
@@ -395,16 +459,17 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            decoration: (isSelected && isNot) ? TextDecoration.lineThrough : null,
                             color: isSelected
                                 ? (AppTheme.isDark ? Colors.white : AppTheme.textPrimary)
                                 : AppTheme.textPrimary,
                           ),
                         ),
                         tooltip: 'Device: ${device.name}\nMAC: ${device.macAddress}${device.vendor != null ? '\nVendor: ${device.vendor}' : ''}\n(Right-click for options)',
-                        selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
+                        selectedColor: activeColor.withValues(alpha: 0.30),
                         backgroundColor: AppTheme.surfaceHigh,
                         side: BorderSide(
-                          color: isSelected ? Theme.of(context).colorScheme.primary : AppTheme.inputBorder,
+                          color: isSelected ? activeColor : AppTheme.inputBorder,
                           width: 1,
                         ),
                         onSelected: (_) => vm.toggleDeviceFilter(device.macAddress),
@@ -444,6 +509,7 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
                 ...autoDetected.map((src) {
                   final isSelected = vm.selectedDeviceKeys.contains(src);
                   final count = deviceCounts[src] ?? 0;
+                  final activeColor = isNot ? Colors.redAccent : Colors.blueAccent;
 
                   return Padding(
                     padding: const EdgeInsets.only(right: 6.0),
@@ -467,16 +533,17 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
                             fontFamily: 'monospace',
                             fontSize: 11,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            decoration: (isSelected && isNot) ? TextDecoration.lineThrough : null,
                             color: isSelected
                                 ? (AppTheme.isDark ? Colors.white : AppTheme.textPrimary)
                                 : AppTheme.textPrimary,
                           ),
                         ),
                         tooltip: 'Auto-Detected Source: $src\n(Right-click for options)',
-                        selectedColor: Colors.blueAccent.withValues(alpha: 0.35),
+                        selectedColor: activeColor.withValues(alpha: 0.30),
                         backgroundColor: AppTheme.surfaceHigh,
                         side: BorderSide(
-                          color: isSelected ? Colors.blueAccent : AppTheme.inputBorder,
+                          color: isSelected ? activeColor : AppTheme.inputBorder,
                           width: 1,
                         ),
                         onSelected: (_) => vm.toggleDeviceFilter(src),
@@ -492,73 +559,178 @@ class _SyslogFilterBarState extends State<SyslogFilterBar> {
     );
   }
 
-  Widget _buildTriageFilterRow(
-    BuildContext context,
-    SyslogViewModel vm,
-    dynamic filter,
-    Map<SyslogSeverity, int> severityCounts,
-  ) {
+  Widget _buildIpFilterRow(BuildContext context, SyslogViewModel vm) {
+    final ipEntries = vm.ipCounts.entries.toList(growable: false);
+    final isNot = vm.isIpNot;
+
     return Row(
       children: [
-        const Padding(
-          padding: EdgeInsets.only(right: 8.0),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.shield_outlined, size: 14, color: Colors.orangeAccent),
-              SizedBox(width: 4),
-              Text('Triage', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ],
-          ),
+        _buildRowHeader(
+          icon: Icons.router_outlined,
+          iconColor: AppTheme.teal,
+          title: 'Source IPs',
+          isNot: isNot,
+          onNotChanged: vm.setIpNot,
         ),
         Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: SyslogSeverity.values.map((sev) {
-                final isSelected = filter.selectedSeverities.contains(sev);
-                final count = severityCounts[sev] ?? 0;
+          child: ipEntries.isEmpty
+              ? Text(
+                  'No source IPs in current logs',
+                  style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                )
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: ipEntries.map((entry) {
+                      final ip = entry.key;
+                      final count = entry.value;
+                      final isSelected = vm.selectedIps.contains(ip);
+                      final activeColor = isNot ? Colors.redAccent : AppTheme.teal;
 
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6.0),
-                  child: FilterChip(
-                    selected: isSelected,
-                    showCheckmark: false,
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                    avatar: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: sev.color,
-                      ),
-                    ),
-                    label: Text(
-                      '${sev.label} ($count)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected
-                            ? (AppTheme.isDark ? Colors.white : AppTheme.textPrimary)
-                            : AppTheme.textSecondary,
-                      ),
-                    ),
-                    selectedColor: sev.color.withValues(alpha: 0.35),
-                    backgroundColor: AppTheme.surfaceHigh,
-                    side: BorderSide(
-                      color: isSelected ? sev.color : AppTheme.inputBorder,
-                      width: 1,
-                    ),
-                    onSelected: (_) => vm.toggleSeverity(sev),
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6.0),
+                        child: GestureDetector(
+                          onSecondaryTapUp: (_) async {
+                            await Clipboard.setData(ClipboardData(text: ip));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Copied $ip to clipboard'),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          },
+                          child: FilterChip(
+                            selected: isSelected,
+                            showCheckmark: false,
+                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                            avatar: Icon(
+                              Icons.lan_outlined,
+                              size: 12,
+                              color: isSelected ? activeColor : AppTheme.textSecondary,
+                            ),
+                            label: Text(
+                              '$ip ($count)',
+                              style: TextStyle(
+                                fontFamily: 'monospace',
+                                fontSize: 11,
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                decoration:
+                                    (isSelected && isNot) ? TextDecoration.lineThrough : null,
+                                color: isSelected
+                                    ? (AppTheme.isDark ? Colors.white : AppTheme.textPrimary)
+                                    : AppTheme.textPrimary,
+                              ),
+                            ),
+                            tooltip: isNot
+                                ? 'Exclude Source IP: $ip ($count logs) — Right-click to copy'
+                                : 'Filter Source IP: $ip ($count logs) — Right-click to copy',
+                            selectedColor: activeColor.withValues(alpha: 0.25),
+                            backgroundColor: AppTheme.surfaceHigh,
+                            side: BorderSide(
+                              color: isSelected ? activeColor : AppTheme.inputBorder,
+                              width: 1,
+                            ),
+                            onSelected: (_) => vm.toggleIpFilter(ip),
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
-                );
-              }).toList(),
-            ),
-          ),
+                ),
         ),
       ],
+    );
+  }
+}
+
+/// Segmented `AND | NOT` filter polarity toggle modeled after Packet Scout.
+class AndNotToggle extends StatelessWidget {
+  const AndNotToggle({
+    super.key,
+    required this.isNot,
+    required this.onChanged,
+  });
+
+  final bool isNot;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Tooltip(
+      message: isNot
+          ? 'Inverted (excludes selected pills)'
+          : 'Normal (includes selected pills)',
+      child: Container(
+        height: 28,
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceHigh,
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(
+            color: isNot
+                ? Colors.redAccent.withValues(alpha: 0.85)
+                : AppTheme.inputBorder,
+            width: isNot ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            InkWell(
+              onTap: () => onChanged(false),
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(6)),
+              child: Container(
+                height: 28,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: !isNot
+                      ? theme.colorScheme.primaryContainer
+                      : Colors.transparent,
+                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(6)),
+                ),
+                child: Text(
+                  'AND',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.bold,
+                    color: !isNot
+                        ? theme.colorScheme.onPrimaryContainer
+                        : AppTheme.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: () => onChanged(true),
+              borderRadius: const BorderRadius.horizontal(right: Radius.circular(6)),
+              child: Container(
+                height: 28,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: isNot
+                      ? Colors.redAccent.withValues(alpha: 0.25)
+                      : Colors.transparent,
+                  borderRadius: const BorderRadius.horizontal(right: Radius.circular(6)),
+                ),
+                child: Text(
+                  'NOT',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.bold,
+                    color: isNot ? Colors.redAccent : AppTheme.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
