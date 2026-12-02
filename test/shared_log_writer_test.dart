@@ -248,7 +248,8 @@ void main() {
         ),
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // Wait past SharedLogDatabase's 100ms trailing notification throttle.
+      await Future<void>.delayed(const Duration(milliseconds: 160));
 
       expect(received.length, 1);
       expect(received.first.remoteIp, '239.255.0.1');

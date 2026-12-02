@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.8.3+1
+version: 0.8.4+1
 
 environment:
   sdk: ^3.13.0
@@ -36,7 +36,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   provider: ^6.1.5+1
   sqlite3: ^3.7.1
-  sqlite3_flutter_libs: ^0.6.0+eol
   path_provider: ^2.1.6
   path: ^1.9.1
   file_picker: ^13.1.0
@@ -46,9 +45,9 @@ dependencies:
   network_suite_shared:
     git:
       url: https://github.com/Tom-McGuire/network-suite-shared.git
-      ref: main
+      ref: v1.1.0
 
-  material_ui: any
+  material_ui: ^1.11.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

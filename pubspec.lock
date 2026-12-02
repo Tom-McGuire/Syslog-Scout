@@ -361,11 +361,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
-      resolved-ref: "5ba0524a8457078bb645e4809d6585a96bb85cdf"
+      ref: "v1.1.0"
+      resolved-ref: d04541eb72e9d1f55e35e03c1f61fa61abda5e04
       url: "https://github.com/Tom-McGuire/network-suite-shared.git"
     source: git
-    version: "1.0.0"
+    version: "1.1.0"
   objective_c:
     dependency: transitive
     description:
@@ -515,14 +515,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.7.1"
-  sqlite3_flutter_libs:
-    dependency: "direct main"
-    description:
-      name: sqlite3_flutter_libs
-      sha256: "3ed7553eee7bb368f8950f58ba29f634e06e813c029aff6a0d60862b96de8454"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.6.0+eol"
   stack_trace:
     dependency: transitive
     description:

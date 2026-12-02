@@ -120,8 +120,8 @@ class MacAddressHelper {
           deviceType: category.key,
           notes: 'Discovered in syslog packet',
           sourceApp: 'syslog-scout',
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
+          createdAt: DateTime.now().toUtc(),
+          updatedAt: DateTime.now().toUtc(),
         ));
       }
     } catch (e) {

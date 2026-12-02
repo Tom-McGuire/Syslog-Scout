@@ -680,8 +680,8 @@ class SyslogViewModel extends ChangeNotifier {
       vendor: vendor?.trim(),
       notes: notes?.trim(),
       sourceApp: 'Syslog Scout',
-      createdAt: existing?.createdAt ?? DateTime.now(),
-      updatedAt: DateTime.now(),
+      createdAt: existing?.createdAt ?? DateTime.now().toUtc(),
+      updatedAt: DateTime.now().toUtc(),
     );
     SharedDeviceDatabase.instance.upsertDevice(updated);
 
