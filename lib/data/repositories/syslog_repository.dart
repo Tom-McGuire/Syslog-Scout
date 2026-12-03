@@ -235,6 +235,33 @@ class SyslogRepository {
     );
   }
 
+  /// Imports pre-parsed external records (e.g. pulled from ETC Conductor PostgreSQL)
+  /// into the local SQLite session with O(N) exact-match deduplication.
+  ({int importedCount, int duplicateCount}) importExternalRecords(
+    List<SyslogRecord> records, {
+    required String sourceLabel,
+    bool replaceExisting = false,
+  }) {
+    if (replaceExisting) {
+      clearLogs();
+    }
+
+    int importedCount = 0;
+    int duplicateCount = 0;
+
+    if (records.isNotEmpty) {
+      final batchResult = _db.insertBatchDeduplicated(records);
+      importedCount = batchResult.inserted.length;
+      duplicateCount = batchResult.duplicateCount;
+      if (batchResult.inserted.isNotEmpty && !_batchStreamController.isClosed) {
+        _batchStreamController.add(batchResult.inserted);
+      }
+    }
+
+    _loadedFileName = sourceLabel;
+    return (importedCount: importedCount, duplicateCount: duplicateCount);
+  }
+
   void closeLoadedFile() {
     _loadedFileName = null;
   }

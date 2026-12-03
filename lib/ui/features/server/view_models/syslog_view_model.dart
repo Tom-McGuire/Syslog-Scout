@@ -8,6 +8,7 @@ import '../../../../data/repositories/syslog_repository.dart';
 import '../../../../data/services/database/shared_log_writer_service.dart';
 import '../../../../data/services/device/mac_address_helper.dart';
 import '../../../../data/services/export/export_service.dart';
+import '../../../../data/services/import/conductor_log_service.dart';
 import '../../../../data/services/import/csv_import_service.dart';
 import '../../../../domain/models/launch_adapter_config.dart';
 import '../../../../domain/models/network_adapter_info.dart';
@@ -626,6 +627,47 @@ class SyslogViewModel extends ChangeNotifier {
   void closeLoadedFile() {
     _repository.closeLoadedFile();
     notifyListeners();
+  }
+
+  /// Imports records fetched from an ETC Conductor database into the active session.
+  ({int importedCount, int duplicateCount}) importConductorRecords(
+    List<SyslogRecord> records, {
+    required String sourceLabel,
+    bool replaceExisting = true,
+  }) {
+    final result = _repository.importExternalRecords(
+      records,
+      sourceLabel: sourceLabel,
+      replaceExisting: replaceExisting,
+    );
+    _refreshState();
+    return result;
+  }
+
+  ConductorConnectionConfig loadSavedConductorConfig() {
+    try {
+      final host = _repository.getAppState('conductor_host');
+      final portStr = _repository.getAppState('conductor_port');
+      final db = _repository.getAppState('conductor_db');
+      final user = _repository.getAppState('conductor_user');
+      return ConductorConnectionConfig(
+        host: (host != null && host.isNotEmpty) ? host : '10.101.50.60',
+        port: int.tryParse(portStr ?? '') ?? 5432,
+        database: (db != null && db.isNotEmpty) ? db : 'etcsyslog',
+        username: (user != null && user.isNotEmpty) ? user : 'etcuser',
+      );
+    } catch (_) {
+      return const ConductorConnectionConfig();
+    }
+  }
+
+  void saveConductorConfig(ConductorConnectionConfig config) {
+    try {
+      _repository.setAppState('conductor_host', config.host.trim());
+      _repository.setAppState('conductor_port', config.port.toString());
+      _repository.setAppState('conductor_db', config.database.trim());
+      _repository.setAppState('conductor_user', config.username.trim());
+    } catch (_) {}
   }
 
   Future<String?> exportCsv() async {

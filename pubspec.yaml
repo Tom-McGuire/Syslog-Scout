@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.8.4+1
+version: 0.9.0+1
 
 environment:
   sdk: ^3.13.0
@@ -42,10 +42,11 @@ dependencies:
   csv: ^8.0.0
   intl: ^0.20.3
   url_launcher: ^6.3.1
+  postgres: ^3.5.0
   network_suite_shared:
     git:
       url: https://github.com/Tom-McGuire/network-suite-shared.git
-      ref: v1.1.0
+      ref: v1.2.0
 
   material_ui: ^1.11.0
 dev_dependencies:

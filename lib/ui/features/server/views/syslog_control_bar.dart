@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../domain/models/network_adapter_info.dart';
 import '../../../theme/app_theme.dart';
 import '../view_models/syslog_view_model.dart';
+import 'conductor_import_dialog.dart';
 import 'device_filter_management_dialog.dart';
 
 class SyslogControlBar extends StatefulWidget {
@@ -473,6 +474,8 @@ class _SyslogControlBarState extends State<SyslogControlBar> {
                                   if (!isImporting) {
                                     await _handleImportCsv(context, vm);
                                   }
+                                } else if (val == 'import_conductor') {
+                                  await ConductorImportDialog.show(context);
                                 } else if (val == 'backfill_shared') {
                                   final count = await vm.backfillExternalSharedLogs();
                                   if (context.mounted) {
@@ -514,6 +517,21 @@ class _SyslogControlBarState extends State<SyslogControlBar> {
                                       Flexible(
                                         child: Text(
                                           'Import CSV / Log File...',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const PopupMenuItem<String>(
+                                  value: 'import_conductor',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.dns_outlined, size: 16),
+                                      SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          'Pull from ETC Conductor...',
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
