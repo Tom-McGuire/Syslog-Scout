@@ -392,5 +392,37 @@ Date and Time,Device IP or Device Name,Facility,Error level,Sender Name,Message
       expect(r.appName, 'LightingConsole');
       expect(r.message, 'sACN Universe 1 timeout');
     });
+
+    test('Auto-detects tab-separated (.txt / .tsv) 6-column logs with commas in messages and -05 TZ offset', () {
+      const tsv =
+          '2026-12-07 11:01:46-05\t10.101.23.45\t security\terr\t8D07FD16-390E-31B8-BE6B-95E05BBC\tsACN: sACN Source Limit Exceeded, no slot for source 0D492000-2A60-C32C-B05C-0021ECD00D40,compact-XT-0403 on Universe 6401\n'
+          '2026-12-07 11:01:46-05\t10.101.23.53\t security\terr\t3EBDE051-7626-30EE-857E-8F352AF8\tsACN: sACN Source Limit Exceeded, no slot for source 0D492000-2A60-C32C-B05C-0021ECD00D40,compact-XT-0403 on Universe 6306\n'
+          '2026-12-07 11:01:46-05\t10.101.23.17\t user\twarning\tL6C4_-_Processor\t[07 Dec 2026 11:01:46 UTC-0500] Started receiving sACN universe 6306, CID 0D492000-2A60-C32C-B05C-0021ECD00D40 \n'
+          '2026-12-07 11:01:46-05\t10.101.23.20\t user\twarning\tL1C7_-_Processor\t[07 Dec 2026 11:01:46 UTC-0500] Started receiving sACN universe 7001, CID 0D492000-2A60-C32C-B05C-0021ECD00D40 \n';
+
+      final result = CsvImportService.parseCsv(tsv);
+
+      expect(result.detectedFormat, 'Structured TSV (Headerless)');
+      expect(result.records.length, 4);
+      expect(result.skippedCount, 0);
+
+      final r0 = result.records[0];
+      expect(r0.receivedAtMs, DateTime.parse('2026-12-07T11:01:46-05:00').millisecondsSinceEpoch);
+      expect(r0.remoteIp, '10.101.23.45');
+      expect(r0.facility, SyslogFacility.security);
+      expect(r0.severity, SyslogSeverity.error);
+      expect(r0.appName, '8D07FD16-390E-31B8-BE6B-95E05BBC');
+      expect(
+        r0.message,
+        'sACN: sACN Source Limit Exceeded, no slot for source 0D492000-2A60-C32C-B05C-0021ECD00D40,compact-XT-0403 on Universe 6401',
+      );
+
+      final r2 = result.records[2];
+      expect(r2.remoteIp, '10.101.23.17');
+      expect(r2.facility, SyslogFacility.user);
+      expect(r2.severity, SyslogSeverity.warning);
+      expect(r2.appName, 'L6C4_-_Processor');
+      expect(r2.message, contains('Started receiving sACN universe 6306, CID'));
+    });
   });
 }

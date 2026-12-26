@@ -593,7 +593,7 @@ class SyslogViewModel extends ChangeNotifier {
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['csv', 'txt', 'log', 'json'],
+        allowedExtensions: ['csv', 'tsv', 'txt', 'log', 'json'],
       );
 
       if (result.isEmpty) return null;

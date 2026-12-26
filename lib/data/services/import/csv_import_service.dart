@@ -62,7 +62,10 @@ class CsvImportService {
       }
     }
 
-    final rows = const CsvDecoder().convert(csvContent);
+    final isTabDelimited = _isTabDelimitedContent(trimmed);
+    final List<List<dynamic>> rows = isTabDelimited
+        ? _parseTabDelimitedLines(trimmed)
+        : const CsvDecoder().convert(csvContent);
     if (rows.isEmpty) {
       return const CsvImportResult(
         records: [],
@@ -72,24 +75,29 @@ class CsvImportService {
       );
     }
 
-    // Check if row 0 is a recognized header
+    // Check if row 0 is a headerless 6-column data row FIRST so log messages
+    // containing words like "source", "time", or "error" are never mistaken
+    // for CSV column headers.
     final firstRow = rows.first.map((e) => e.toString().trim()).toList();
-    var headerIndexMap = _detectHeaders(firstRow);
-    final bool hasHeaderRow = headerIndexMap.isNotEmpty;
+    var headerIndexMap = _detectHeaderlessSixColumnFormat(firstRow);
+    final bool isHeaderlessSixCol = headerIndexMap.isNotEmpty;
+    bool hasHeaderRow = false;
 
-    // Auto-detect headerless 6-column syslog CSVs:
-    // [Date and Time, Device IP or Name, Facility, Error Level, Sender Name, Message]
-    if (!hasHeaderRow) {
-      headerIndexMap = _detectHeaderlessSixColumnFormat(firstRow);
+    if (!isHeaderlessSixCol) {
+      headerIndexMap = _detectHeaders(firstRow);
+      hasHeaderRow = headerIndexMap.isNotEmpty;
     }
 
     final records = <SyslogRecord>[];
     final deviceMappings = <String, String>{};
     int skippedCount = 0;
     final int startRowIndex = hasHeaderRow ? 1 : 0;
+    final String kindLabel = isTabDelimited ? 'TSV' : 'CSV';
     final String format = hasHeaderRow
-        ? 'Structured CSV'
-        : (headerIndexMap.isNotEmpty ? 'Structured CSV (Headerless)' : 'Raw Lines CSV');
+        ? 'Structured $kindLabel'
+        : (headerIndexMap.isNotEmpty
+            ? 'Structured $kindLabel (Headerless)'
+            : 'Raw Lines $kindLabel');
 
     final nowMs = DateTime.now().millisecondsSinceEpoch;
 
@@ -206,7 +214,15 @@ class CsvImportService {
   static Map<String, int> _detectHeaders(List<String> firstRow) {
     final map = <String, int>{};
     for (int i = 0; i < firstRow.length; i++) {
-      final h = firstRow[i].toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final rawCell = firstRow[i].trim();
+      // Skip cells that are clearly data values (timestamps, IPs, or long log messages).
+      if (rawCell.isEmpty ||
+          rawCell.length > 40 ||
+          _dateLikePattern.hasMatch(rawCell) ||
+          _ipv4OrIpv6Pattern.hasMatch(rawCell)) {
+        continue;
+      }
+      final h = rawCell.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
       if (h.isEmpty) continue;
 
       if (_matches(h, ['message', 'msg', 'log', 'text', 'payload', 'rawpayload', 'description', 'details', 'data', 'body']) && !map.containsKey('message')) {
@@ -463,14 +479,67 @@ class CsvImportService {
     return SyslogFacility.user;
   }
 
+  static bool _isTabDelimitedContent(String content) {
+    final lines = const LineSplitter().convert(content);
+    var checked = 0;
+    var tabLines = 0;
+    for (final line in lines) {
+      if (line.trim().isEmpty) continue;
+      checked++;
+      final tabParts = line.split('\t');
+      if (tabParts.length >= 3) {
+        tabLines++;
+      }
+      if (checked >= 5) break;
+    }
+    return checked > 0 && tabLines == checked;
+  }
+
+  static List<List<String>> _parseTabDelimitedLines(String content) {
+    final rows = <List<String>>[];
+    for (final line in const LineSplitter().convert(content)) {
+      if (line.trim().isEmpty) continue;
+      final parts = line.split('\t');
+      // If a headerless 6-column TSV has extra tabs inside the message body,
+      // keep the first 5 columns intact and re-join the remaining message parts.
+      if (parts.length > 6 && _detectHeaders(parts).isEmpty) {
+        rows.add([
+          parts[0],
+          parts[1],
+          parts[2],
+          parts[3],
+          parts[4],
+          parts.sublist(5).join('\t'),
+        ]);
+      } else {
+        rows.add(parts);
+      }
+    }
+    return rows;
+  }
+
   static (int, String?) _parseTimestamp(String? value, int fallbackMs) {
     if (value == null || value.trim().isEmpty) {
       return (fallbackMs, null);
     }
     final clean = value.trim();
 
+    // Normalize short PostgreSQL timezone offsets like "-05" -> "-05:00"
+    // or "-0500" -> "-05:00" so DateTime.tryParse parses them accurately.
+    String normalized = clean;
+    final shortTz = RegExp(r'([+-]\d{2})$').firstMatch(normalized);
+    if (shortTz != null) {
+      normalized = '${normalized.substring(0, shortTz.start)}${shortTz.group(1)}:00';
+    } else {
+      final compactTz = RegExp(r'([+-]\d{2})(\d{2})$').firstMatch(normalized);
+      if (compactTz != null) {
+        normalized =
+            '${normalized.substring(0, compactTz.start)}${compactTz.group(1)}:${compactTz.group(2)}';
+      }
+    }
+
     // Try ISO-8601
-    final parsedDt = DateTime.tryParse(clean);
+    final parsedDt = DateTime.tryParse(normalized);
     if (parsedDt != null) {
       return (parsedDt.millisecondsSinceEpoch, clean);
     }

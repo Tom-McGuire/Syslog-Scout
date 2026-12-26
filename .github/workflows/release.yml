@@ -82,6 +82,19 @@ jobs:
         if: matrix.target == 'linux'
         run: |
           flutter build linux --release
+          cp assets/app_icon.png build/linux/x64/release/bundle/syslog_scout.png
+          cat <<'EOF' > build/linux/x64/release/bundle/io.github.tommcguire.syslog_scout.desktop
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Name=Syslog Scout
+          Comment=RFC 3164/5424 Syslog Collector & Log Analyzer
+          Exec=syslog_scout %U
+          Icon=syslog_scout
+          Terminal=false
+          Categories=Network;Utility;
+          StartupWMClass=io.github.tommcguire.syslog_scout
+          EOF
           tar -czvf "Syslog-Scout_linux_x64.tar.gz" -C build/linux/x64/release/bundle .
 
       # Step 5c: Build & Package macOS (Universal Zip)
