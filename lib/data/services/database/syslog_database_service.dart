@@ -1,4 +1,7 @@
-import 'package:network_suite_shared/network_suite_shared.dart';
+import 'dart:io';
+
+import 'package:network_suite_shared/network_suite_shared_core.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import '../../../domain/models/syslog_facility.dart';
 import '../../../domain/models/syslog_filter.dart';
@@ -11,6 +14,35 @@ class SyslogDatabaseService {
     this.maxRows = 500000,
   }) : _db = db ?? sqlite3.openInMemory() {
     _initSchema();
+  }
+
+  /// Resolves the canonical on-disk local SQLite database path for Syslog Scout
+  /// via [SuitePaths] (honoring `SCOUT_DATA_DIR` / `--data-dir`).
+  static String localDatabasePath({String? dataDirOverride}) {
+    final appDir = SuitePaths.appDataDir(
+      'syslog-scout',
+      dataDirOverride: dataDirOverride,
+    );
+    return p.join(appDir, 'syslog_local.db');
+  }
+
+  /// Opens (creating parent directories if needed) the persistent local SQLite
+  /// database routed through [SuitePaths].
+  factory SyslogDatabaseService.openLocal({
+    String? dataDirOverride,
+    int maxRows = 500000,
+  }) {
+    final dbPath = localDatabasePath(dataDirOverride: dataDirOverride);
+    final dir = Directory(p.dirname(dbPath));
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+    }
+    final db = sqlite3.open(dbPath);
+    try {
+      db.execute('PRAGMA journal_mode = WAL;');
+      db.execute('PRAGMA busy_timeout = 5000;');
+    } catch (_) {}
+    return SyslogDatabaseService(db: db, maxRows: maxRows);
   }
 
   final Database _db;

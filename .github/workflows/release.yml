@@ -75,6 +75,9 @@ jobs:
         shell: pwsh
         run: |
           flutter build windows --release
+          dart build cli --target=bin/syslog_scout_cli.dart -o build/cli_windows
+          Copy-Item -Path build/cli_windows/bundle/bin/* -Destination build/windows/x64/runner/Release/ -Force
+          Copy-Item -Path build/cli_windows/bundle/lib/* -Destination build/windows/x64/runner/Release/ -Force
           Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "Syslog-Scout_windows_x64.zip"
 
       # Step 5b: Build & Package Linux (x64 Tarball)
@@ -82,6 +85,11 @@ jobs:
         if: matrix.target == 'linux'
         run: |
           flutter build linux --release
+          dart build cli --target=bin/syslog_scout_cli.dart -o build/cli_linux
+          mkdir -p build/linux/x64/release/bundle/bin
+          cp build/cli_linux/bundle/bin/syslog_scout_cli build/linux/x64/release/bundle/bin/syslog_scout_cli
+          cp -n build/cli_linux/bundle/lib/* build/linux/x64/release/bundle/lib/ || true
+          ln -sf bin/syslog_scout_cli build/linux/x64/release/bundle/syslog_scout_cli
           cp assets/app_icon.png build/linux/x64/release/bundle/syslog_scout.png
           cat <<'EOF' > build/linux/x64/release/bundle/io.github.tommcguire.syslog_scout.desktop
           [Desktop Entry]
@@ -102,8 +110,13 @@ jobs:
         if: matrix.target == 'macos'
         run: |
           flutter build macos --release
+          dart build cli --target=bin/syslog_scout_cli.dart -o build/cli_macos
+          mkdir -p build/macos/Build/Products/Release/cli/bin build/macos/Build/Products/Release/cli/lib
+          cp build/cli_macos/bundle/bin/syslog_scout_cli build/macos/Build/Products/Release/cli/bin/syslog_scout_cli
+          cp build/cli_macos/bundle/lib/* build/macos/Build/Products/Release/cli/lib/
+          ln -sf cli/bin/syslog_scout_cli build/macos/Build/Products/Release/syslog_scout_cli
           cd build/macos/Build/Products/Release
-          zip -r "$GITHUB_WORKSPACE/Syslog-Scout_macos.zip" *.app
+          zip -r --symlinks "$GITHUB_WORKSPACE/Syslog-Scout_macos.zip" *.app cli syslog_scout_cli
 
       # Step 6: Stash the archive as a temporary workflow artifact
       - name: Stash build asset

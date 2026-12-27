@@ -4,6 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:network_suite_shared/network_suite_shared.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../domain/models/syslog_severity.dart';
+
+/// UI color accessor for pure-Dart [SyslogSeverity].
+extension SyslogSeverityColorExt on SyslogSeverity {
+  Color get color => Color(colorValue);
+}
+
 /// Adds theme mode persistence helpers on [SharedDeviceDatabase] using the
 /// shared `suite_settings` table inside `shared_devices.db`.
 extension SharedDeviceDatabaseThemeExt on SharedDeviceDatabase {

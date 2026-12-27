@@ -39,6 +39,15 @@ class SyslogListenerService {
   ServerStatus _currentStatus = const ServerStatus();
   ServerStatus get status => _currentStatus;
 
+  /// Actual bound UDP port (useful when started with `port: 0`).
+  int? get boundUdpPort => _udpSocket?.port;
+
+  /// Actual bound TCP port (useful when started with `port: 0`).
+  int? get boundTcpPort => _tcpServer?.port;
+
+  /// Actual bound port (UDP if bound, otherwise TCP).
+  int? get boundPort => _udpSocket?.port ?? _tcpServer?.port;
+
   Future<void> start({
     int port = 514,
     String bindAddress = '0.0.0.0',

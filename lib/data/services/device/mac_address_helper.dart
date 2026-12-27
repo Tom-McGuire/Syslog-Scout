@@ -1,5 +1,4 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:network_suite_shared/network_suite_shared.dart';
+import 'package:network_suite_shared/network_suite_shared_core.dart';
 
 /// Helper utility for extracting, normalizing, and resolving MAC addresses
 /// in syslog messages using the Network Suite's [SharedDeviceDatabase].
@@ -124,8 +123,8 @@ class MacAddressHelper {
           updatedAt: DateTime.now().toUtc(),
         ));
       }
-    } catch (e) {
-      debugPrint('Error updating device name in shared database: $e');
+    } catch (_) {
+      // Standalone resilient: ignore shared database errors.
     }
   }
 }
