@@ -1,163 +1,82 @@
 # Syslog Scout
 
-A portable, cross-platform Syslog collector and log analyzer desktop application built with **Flutter Desktop** (Windows, macOS, Linux) and powered by an embedded **SQLite** engine.
+**Debugging a switch, firewall, access point, or Linux host that only emits transient syslog errors over UDP or TCP shouldn't require spinning up a full Splunk or Graylog server.** Syslog Scout lets you **receive syslog UDP on Windows, macOS, and Linux** straight on your workstation, **test firewall syslog output on a local laptop** in seconds, and **analyze RFC 5424 logs offline** from CSV, TSV, or raw log dumps — all in a fast, self-contained desktop app powered by an embedded SQLite engine.
 
-Designed for network engineers, system administrators, and developers who need a lightweight, self-contained Syslog collector to capture, inspect, and analyze logs sent from network devices (firewalls, switches, routers, Linux/Windows servers, ESXi hosts) in real-time or offline via CSV imports.
+📖 **[User Manual (PDF)](USER_MANUAL.pdf)** · 📦 **[Download via Scout Launcher](https://github.com/Tom-McGuire/Net-App-Launcher/releases)** · 🚀 **[Direct Syslog Scout Releases](https://github.com/Tom-McGuire/Syslog-Scout/releases)**
 
-📖 **[User Manual (PDF)](USER_MANUAL.pdf)**
-
----
-
-## Features
-
-- **Cross-Platform Desktop**: Native support for **Windows**, **macOS**, and **Linux**.
-- **Dual Protocol Ingestion**: Simultaneous **UDP** and **TCP** socket listeners with configurable port (standard `514`, `1514`, `5140`, or custom).
-- **Network Interface Selector**: Detects active network adapters (Ethernet, Wi-Fi, Loopback, or All Interfaces `0.0.0.0`) with a one-click "Copy IP" helper for quick device configuration.
-- **Standards Compliant**:
-  - **RFC 5424** (Modern IETF Syslog with structured headers, app names, PIDs, message IDs).
-  - **RFC 3164** (BSD legacy format with hostname and tag parsing).
-  - Resilient fallback for unstructured and device-specific logs (e.g., Cisco ASA, switches).
-- **SQLite Storage & Query Engine**:
-  - Embedded `sqlite3` database with indexed queries for high-throughput packet ingestion without UI stutter.
-  - Micro-batch buffering (50ms) to easily absorb sudden network log storms.
-  - Automatic retention limit (oldest records pruned beyond maximum row limit).
-- **Virtualized High-Performance Table View**:
-  - Modeled after [Packet Inspector](https://github.com/Tom-McGuire/packet-inspector)'s high-density desktop table.
-  - **Dynamic resizable columns** with drag handles.
-  - **Column sorting** (ID, Time, Severity, Facility, Source IP, Host, App).
-  - **Infinite scrolling pagination** (1,000 logs per batch).
-- **Interactive Multi-Level Filtering**:
-  - Instant full-text search across messages, hostnames, applications, and IPs.
-  - Color-coded severity chips with live message counts (Emergency, Alert, Critical, Error, Warning, Notice, Info, Debug).
-  - Facility multi-select dropdown (kern, user, auth, daemon, local0..local7, etc.).
-  - Dedicated source IP filter input.
-- **Offline Investigation (CSV Import & Export)**:
-  - **CSV Import**: Load CSV logs exported from this application, Kiwi Syslog, Splunk, Graylog, or raw syslog text files.
-  - **Export**: One-click export to sanitized **CSV** (formula injection protected) and **JSON**.
-  - **Demo Logs**: Built-in sample log generator to test the interface without external hardware.
-- **Shared Device Library Integration (Network Suite)**:
-  - Dissects hardware MAC addresses in log payloads (common in DHCP snooping, 802.1X, and firewall logs).
-  - Resolves MAC addresses to friendly custom names and IEEE OUI manufacturers via `network_suite_shared`.
-  - Interactive chips with single-click and right-click "Rename Device" dialog that syncs device identities across all suite applications via SQLite WAL.
-  - Fully resilient standalone operation: local socket and database operations run independently of shared library availability.
-- **Log Inspection & Utilities**:
-  - Bottom collapsible inspection panel with formatted metadata and raw packet viewer.
-  - Right-click context menu (copy message, copy raw packet, quick filter by IP or host).
+![Syslog Scout showing live color-coded severity chips with counts, virtualized log table, and bottom raw packet inspector](docs/images/syslog-scout-live.png)
 
 ---
 
-## Architecture
+## Download & Install
 
-```
-lib/
-|-- domain/                     # Pure domain logic and models
-|   `-- models/
-|       |-- syslog_record.dart       # Syslog entry entity
-|       |-- syslog_severity.dart     # Severity levels & color coding
-|       |-- syslog_facility.dart     # Syslog facilities (0-23)
-|       |-- syslog_filter.dart       # Filter & search criteria
-|       |-- server_status.dart       # Ingestion statistics
-|       `-- network_adapter_info.dart # Detected network interfaces
-|
-|-- data/                       # Data services & repositories
-|   |-- repositories/
-|   |   `-- syslog_repository.dart   # Coordinates sockets and SQLite
-|   `-- services/
-|       |-- parser/
-|       |   `-- syslog_parser.dart   # RFC 5424 & RFC 3164 parser
-|       |-- database/
-|       |   `-- syslog_database_service.dart # SQLite batching & queries
-|       |-- listener/
-|       |   `-- syslog_listener_service.dart # UDP & TCP sockets
-|       |-- import/
-|       |   `-- csv_import_service.dart # CSV & raw log importer
-|       |-- export/
-|       |   `-- export_service.dart  # CSV & JSON export
-|       |-- network/
-|       |   `-- network_adapter_service.dart # Adapter enumeration
-|       `-- generator/
-|           `-- demo_syslog_generator.dart   # Sample device logs
-|
-`-- ui/                         # Presentation Layer
-    |-- theme/
-    |   `-- app_theme.dart           # Desktop dark theme
-    `-- features/
-        `-- server/
-            |-- view_models/
-            |   `-- syslog_view_model.dart   # Provider ChangeNotifier
-            `-- views/
-                |-- syslog_screen.dart       # Main scaffold
-                |-- syslog_control_bar.dart  # Controls, interface, & port
-                |-- syslog_filter_bar.dart   # Search & severity chips
-                |-- syslog_table_view.dart   # Virtualized resizable table
-                `-- syslog_detail_panel.dart # Raw packet inspector
-```
+Syslog Scout is part of the **Network Suite** and requires **zero external binaries** (no Java, Docker, database server, or WinPcap/Npcap required).
+
+- **Recommended — All-in-One Suite Installer:** Download [**Scout Launcher**](https://github.com/Tom-McGuire/Net-App-Launcher) from the [**Scout Launcher Releases page**](https://github.com/Tom-McGuire/Net-App-Launcher/releases) to install, launch, and auto-update Syslog Scout alongside companion tools like [**Packet Scout**](https://github.com/Tom-McGuire/Packet-Scout).
+- **Standalone Download:** Grab the latest portable **Windows (x64)**, **macOS**, or **Linux (x64)** archive directly from [**Syslog-Scout Releases**](https://github.com/Tom-McGuire/Syslog-Scout/releases).
+
+> **Windows / macOS First-Run Security Prompts:** These tools are free, open-source projects and are not yet code-signed with commercial certificates.
+> - **Windows:** If SmartScreen appears, click **"More info"** → **"Run anyway"**.
+> - **macOS:** Right-click the `.app`, select **Open**, and confirm (or run `xattr -c Syslog\ Scout.app` in Terminal).
 
 ---
 
-## ⚠️ Note on Windows / macOS Security Prompts
+## Ports, Firewall & Permissions
 
-These tools are free and independent projects and are not yet code-signed with expensive commercial certificates:
+No third-party dependencies are required — just pick an adapter, pick a port, and click **Start Server**:
 
-- **Windows**: If SmartScreen appears, click **"More info"** → **"Run anyway"**.
-- **macOS**: Right-click the `.app` file, select **Open**, and confirm the prompt (or run `xattr -c <AppName>.app` in Terminal).
+- **Windows:** Standard users can receive syslog UDP on Windows on port `514` directly. On first run, **Windows Defender Firewall** will prompt you to allow incoming traffic — approve Private/Domain networks so switches and firewalls can reach your laptop.
+- **macOS & Linux:** Port `514` is privileged (`< 1024`). Either run with elevated privileges (`sudo`) or choose an unprivileged preset port (**`1514`** or **`5140`**) from the toolbar dropdown and point your sending device's syslog target to that port.
 
 ---
 
-## Getting Started
+## Key Capabilities
+
+### Real-Time Capture & Local Firewall / Switch Testing
+- **Dual UDP & TCP Listeners:** Simultaneously receive RFC 5424, RFC 3164 (BSD), and unstructured vendor logs (Cisco ASA, Catalyst, Netgear, Luminex, ESXi, Linux `systemd`) on port `514`, `1514`, `5140`, or any custom port.
+- **One-Click Adapter Copy:** Automatically detects Ethernet, Wi-Fi, Loopback, and `0.0.0.0` interfaces with a **Copy IP** button to quickly test firewall syslog output on your local laptop.
+- **High-Throughput SQLite Buffering:** 50 ms micro-batch ingestion absorbs network log storms without UI stutter, with automatic retention capping.
+
+### Fast Triage, AND/NOT Filtering & Packet Inspection
+- **Virtualized High-Density Table:** Modeled after [**Packet Scout**](https://github.com/Tom-McGuire/Packet-Scout), featuring resizable columns, multi-column sorting, and 1,000-row paginated infinite scrolling.
+- **3-Row AND/NOT Filter Pills:** Filter or exclude (`NOT`) by color-coded **Severity** chips with live counts (`Emergency` through `Debug`), **Known Devices**, and **Source IPs**, plus facility multi-select and instant full-text search.
+- **Bottom Packet Inspector:** Inspect parsed metadata, detected hardware MAC identities, and the exact raw syslog payload.
+
+### Analyze RFC 5424 & Vendor Logs Offline
+- **CSV, TSV, TXT & JSON Import:** Open exports from Syslog Scout, Kiwi Syslog, Splunk, Graylog, tab-separated `.txt`/`.tsv` dumps, or ETC Conductor PostgreSQL logs to analyze RFC 5424 logs offline.
+- **Sanitized Export:** Export filtered views to OWASP formula-injection-safe **CSV** or structured **JSON**.
+- **Built-In Demo Mode:** Load realistic sample switch, firewall, and server logs to explore the UI without external hardware.
+
+### Network Suite Integration & Headless CLI
+- **Shared Device Identity & `shared_logs.db`:** Automatically extracts MAC addresses from log payloads (DHCP snooping, 802.1X, DAI), resolves IEEE OUI vendors and custom device names via `network_suite_shared`, and mirrors live logs into the suite's WAL-mode `shared_logs.db` for cross-app correlation.
+- **Pure-Dart CLI Worker (`syslog_scout_cli`):** Bundled headless CLI supporting `listen`, `serve` (with `SuiteControlServer` on loopback port `44104`), `query`, `export`, and `clear` for scripting and automated E2E workflows.
+
+---
+
+## Building from Source
 
 ### Prerequisites
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.24+ / Dart 3.13+)
+- Platform C++ toolchain:
+  - **Windows:** Visual Studio 2022 (*Desktop development with C++*)
+  - **macOS:** Xcode & Command Line Tools
+  - **Linux:** `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`, `libsqlite3-dev`
 
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.24+ recommended)
-- Desktop build toolchains:
-  - **Windows**: Visual Studio 2022 with "Desktop development with C++"
-  - **macOS**: Xcode & Command Line Tools
-  - **Linux**: `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`
-
-### Running the Application
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Tom-McGuire/Syslog-Scout.git
-   cd Syslog-Scout
-   ```
-
-2. Install dependencies:
-   ```bash
-   flutter pub get
-   ```
-
-3. Run on your desktop platform:
-   ```bash
-   # Windows
-   flutter run -d windows
-
-   # macOS
-   flutter run -d macos
-
-   # Linux
-   flutter run -d linux
-   ```
-
----
-
-## Port 514 & Platform Permissions
-
-- **Windows**: Standard users can bind UDP sockets, but Windows Defender Firewall will prompt to allow incoming network traffic on first run.
-- **macOS & Linux**: Standard Syslog port `514` is a privileged port (`< 1024`).
-  - To listen on `514`, run the app with elevated permissions (e.g. `sudo`), or
-  - Configure the server port to an unprivileged port such as **`1514`** or **`5140`** (using the preset dropdown in the toolbar) and configure your sending devices to forward to that port.
-
----
-
-## Testing
-
-Run the automated test suite:
+### Run & Test
 ```bash
-flutter test
-```
+git clone https://github.com/Tom-McGuire/Syslog-Scout.git
+cd Syslog-Scout
+flutter pub get
 
-Includes unit tests for RFC 5424 / RFC 3164 parsing, SQLite batch ingestion & SQL queries, live loopback UDP socket ingestion, CSV import/export, and widget UI smoke tests.
+# Run desktop GUI (windows, macos, or linux)
+flutter run -d linux
+
+# Run full unit, widget, and CLI test suite
+flutter test
+
+# Build pure-Dart headless CLI worker
+dart build cli --target=bin/syslog_scout_cli.dart -o build/cli
+```
 
 ---
 
